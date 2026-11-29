@@ -1,0 +1,810 @@
+{
+  "$defs": {
+    "AudioConditioning": {
+      "additionalProperties": false,
+      "description": "Use a segment of the attached source audio as generation context.",
+      "properties": {
+        "start_seconds": {
+          "default": 0.0,
+          "maximum": 120.0,
+          "minimum": 0.0,
+          "title": "Start Seconds",
+          "type": "number"
+        }
+      },
+      "title": "AudioConditioning",
+      "type": "object"
+    },
+    "Editing": {
+      "additionalProperties": false,
+      "description": "Regenerate a temporal region, or extend a source video to a total length.",
+      "properties": {
+        "end_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 121.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Seconds"
+        },
+        "operation": {
+          "enum": [
+            "retake",
+            "extend"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "regenerate_audio": {
+          "default": true,
+          "title": "Regenerate Audio",
+          "type": "boolean"
+        },
+        "start_seconds": {
+          "anyOf": [
+            {
+              "maximum": 120.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Seconds"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "Editing",
+      "type": "object"
+    },
+    "Guidance": {
+      "additionalProperties": false,
+      "description": "Guidance applied to the guided LTX base stage.",
+      "properties": {
+        "audio_cfg": {
+          "default": 7.0,
+          "description": "Audio classifier-free guidance scale.",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Audio Cfg",
+          "type": "number"
+        },
+        "modality_scale": {
+          "default": 1.0,
+          "description": "Cross-attention guidance between audio and video.",
+          "maximum": 10.0,
+          "minimum": 1.0,
+          "title": "Modality Scale",
+          "type": "number"
+        },
+        "stg_scale": {
+          "default": 0.0,
+          "description": "Spatiotemporal guidance scale on the trained block.",
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Stg Scale",
+          "type": "number"
+        },
+        "video_cfg": {
+          "default": 3.0,
+          "description": "Video classifier-free guidance scale.",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Video Cfg",
+          "type": "number"
+        }
+      },
+      "title": "Guidance",
+      "type": "object"
+    },
+    "Inpainting": {
+      "additionalProperties": false,
+      "description": "Place the complete source clip inside the explicit output canvas.",
+      "properties": {
+        "left": {
+          "default": 0,
+          "maximum": 4095,
+          "minimum": 0,
+          "title": "Left",
+          "type": "integer"
+        },
+        "top": {
+          "default": 0,
+          "maximum": 4095,
+          "minimum": 0,
+          "title": "Top",
+          "type": "integer"
+        }
+      },
+      "title": "Inpainting",
+      "type": "object"
+    },
+    "MotionTracks": {
+      "additionalProperties": false,
+      "description": "Path influence only; the coordinates remain separately verified media.",
+      "properties": {
+        "adapter_strength": {
+          "default": 1.0,
+          "exclusiveMinimum": 0.0,
+          "maximum": 2.0,
+          "title": "Adapter Strength",
+          "type": "number"
+        },
+        "guide_strength": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Guide Strength",
+          "type": "number"
+        }
+      },
+      "title": "MotionTracks",
+      "type": "object"
+    },
+    "PromptRelay": {
+      "additionalProperties": false,
+      "description": "Ordered scene prompts interpreted by the selected LTX workflow.",
+      "properties": {
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/PromptSegment"
+          },
+          "maxItems": 8,
+          "minItems": 2,
+          "title": "Segments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "segments"
+      ],
+      "title": "PromptRelay",
+      "type": "object"
+    },
+    "PromptSegment": {
+      "additionalProperties": false,
+      "description": "A scene prompt and its relative share of the generated timeline.",
+      "properties": {
+        "length": {
+          "description": "Relative share of the actual clip timeline.",
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Length",
+          "type": "integer"
+        },
+        "prompt": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "prompt",
+        "length"
+      ],
+      "title": "PromptSegment",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "description": "One conditioning attachment, addressed by the asset it was stored as.",
+      "properties": {
+        "asset_sha256": {
+          "description": "SHA-256 of an asset in the studio's asset library.",
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Asset Sha256",
+          "type": "string"
+        },
+        "at_seconds": {
+          "anyOf": [
+            {
+              "maximum": 120,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Time into the clip a keyframe anchors; required for that role and absent for every other. The engine snaps it to the nearest frame.",
+          "title": "At Seconds"
+        },
+        "role": {
+          "enum": [
+            "first_frame",
+            "last_frame",
+            "keyframe",
+            "reference",
+            "control",
+            "mask",
+            "source",
+            "motion_tracks"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "asset_sha256"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "UnionControl": {
+      "additionalProperties": false,
+      "description": "Steer LTX structure with one aligned clip and the selected Union adapter.",
+      "properties": {
+        "adapter_strength": {
+          "default": 1.0,
+          "exclusiveMinimum": 0.0,
+          "maximum": 2.0,
+          "title": "Adapter Strength",
+          "type": "number"
+        },
+        "guide": {
+          "default": "edges",
+          "enum": [
+            "pose",
+            "depth",
+            "edges"
+          ],
+          "title": "Guide",
+          "type": "string"
+        },
+        "guide_strength": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Guide Strength",
+          "type": "number"
+        },
+        "preprocessed": {
+          "default": false,
+          "description": "The clip already contains the selected guide; skip RGB preprocessing.",
+          "title": "Preprocessed",
+          "type": "boolean"
+        }
+      },
+      "title": "UnionControl",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What the studio renders; validated against the card before submission.",
+  "properties": {
+    "aspect_ratio": {
+      "anyOf": [
+        {
+          "pattern": "^[1-9]\\d{0,3}:[1-9]\\d{0,3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Canvas shape when size is omitted; both terms positive, up to four digits, so an image's pixel shape is a valid ratio. With neither size nor ratio, an attached first frame (else last frame) image sets the shape.",
+      "title": "Aspect Ratio"
+    },
+    "audio": {
+      "default": true,
+      "title": "Audio",
+      "type": "boolean"
+    },
+    "audio_conditioning": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AudioConditioning"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "audio_shift": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Audio sigma shift; omitted keeps the adapter's, else the card's.",
+      "title": "Audio Shift"
+    },
+    "batch": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9._-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Groups renders started together, such as a seed sweep. It has no effect on the render, is not sent to the engine, and is not part of the plan or its digest; the Studio shows a batch as one group.",
+      "title": "Batch"
+    },
+    "canvas": {
+      "anyOf": [
+        {
+          "enum": [
+            "trained",
+            "draft"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The short edge a ratio renders at when no exact size is given: `trained`, the card's own (the default), or `draft`, a cheaper canvas for exploring a shot before rendering it at full size.",
+      "title": "Canvas"
+    },
+    "control_end": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fraction of the schedule at which it stops; omitted is 1.",
+      "title": "Control End"
+    },
+    "control_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "pose",
+            "depth",
+            "edges"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What the render derives from the control clip: pose, depth, or edges; omitted takes the card's default guide. Needs a control clip.",
+      "title": "Control Kind"
+    },
+    "control_start": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fraction of the schedule at which the ControlNet starts; omitted is 0.",
+      "title": "Control Start"
+    },
+    "control_strength": {
+      "anyOf": [
+        {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How hard the ControlNet steers, by the guide or the mask; omitted takes the card's. Needs a control clip or a mask.",
+      "title": "Control Strength"
+    },
+    "decoder": {
+      "anyOf": [
+        {
+          "enum": [
+            "convolutional",
+            "diffusion"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decoder"
+    },
+    "duration": {
+      "default": "fixed",
+      "enum": [
+        "fixed",
+        "auto"
+      ],
+      "title": "Duration",
+      "type": "string"
+    },
+    "duration_min_seconds": {
+      "anyOf": [
+        {
+          "maximum": 120,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Automatic duration lower bound; seconds is the maximum.",
+      "title": "Duration Min Seconds"
+    },
+    "editing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Editing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "generated_keyframe_interval": {
+      "anyOf": [
+        {
+          "maximum": 1024,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Generated Keyframe Interval"
+    },
+    "guidance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Guidance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "inpainting": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Inpainting"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "lora": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Named card adapter; omitted selects the fastest adapter for the mode.",
+      "title": "Lora"
+    },
+    "lora_strength": {
+      "anyOf": [
+        {
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lora Strength"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "t2va",
+            "fl2va",
+            "ref2va"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Generation mode; derived from references when omitted.",
+      "title": "Mode"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Video model card; the default otherwise.",
+      "title": "Model"
+    },
+    "motion_tracks": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MotionTracks"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "negative_prompt": {
+      "anyOf": [
+        {
+          "maxLength": 8000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Negative Prompt"
+    },
+    "pipeline": {
+      "anyOf": [
+        {
+          "enum": [
+            "distilled_two_stage",
+            "dev_two_stage",
+            "hq_two_stage",
+            "dfr",
+            "retake",
+            "extend",
+            "motion_tracks",
+            "inpaint"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pipeline"
+    },
+    "plan_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Digest of the plan the caller reviewed; a start whose resolved plan differs is refused instead of rendering something else.",
+      "title": "Plan Digest"
+    },
+    "prompt": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "prompt_relay": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PromptRelay"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reference_fidelity": {
+      "anyOf": [
+        {
+          "enum": [
+            "match",
+            "max"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How a reference render sizes its reference images; omitted keeps the engine default. Reference renders only.",
+      "title": "Reference Fidelity"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Reference"
+      },
+      "maxItems": 16,
+      "title": "References",
+      "type": "array"
+    },
+    "sampler": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Sampler from the card's engine list; omitted keeps the engine default.",
+      "title": "Sampler"
+    },
+    "scheduler": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Sigma schedule from the card's engine list; omitted keeps the engine default.",
+      "title": "Scheduler"
+    },
+    "seconds": {
+      "anyOf": [
+        {
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Clip length; the card's default length otherwise.",
+      "title": "Seconds"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    },
+    "size": {
+      "anyOf": [
+        {
+          "pattern": "^[1-9]\\d{1,3}x[1-9]\\d{1,3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exact canvas WIDTHxHEIGHT; both dimensions positive.",
+      "title": "Size"
+    },
+    "steps": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Steps"
+    },
+    "temporal_upscalings": {
+      "default": 0,
+      "description": "DFR temporal x2 passes; one doubles frame density and playback FPS together.",
+      "enum": [
+        0,
+        1
+      ],
+      "title": "Temporal Upscalings",
+      "type": "integer"
+    },
+    "union_control": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnionControl"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "video_shift": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Video sigma shift; omitted keeps the adapter's, else the card's.",
+      "title": "Video Shift"
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "title": "RenderRequest",
+  "type": "object"
+}

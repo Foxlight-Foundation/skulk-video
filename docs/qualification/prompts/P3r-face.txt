@@ -1,0 +1,18 @@
+subject_definitions:
+<Subject 1> is the woman in <Picture 1>, whose face, hairstyle and skin tone are retained as the on-screen speaker.
+
+summary:
+[reference generation] The target video shows <Subject 1> seated by a tall window in a quiet library reading room, speaking two short lines to the camera as it pushes in slowly.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and skin tone of the woman in <Picture 1> are retained.
+
+detailed_description:
+The target video uses a live-action cinematic style with soft overcast daylight.
+[Shot 1] A medium close-up frames <Subject 1> (S1), the woman from <Picture 1>, wearing a navy wool cardigan and seated by a tall window in a quiet library reading room, daylight falling across the left side of her face. The camera pushes in with small amplitude at slow speed toward her face as she looks up from an open book. <Subject 1> (S1) says in a low, warm voice at a measured pace, <d>[English] I found your letter tucked inside this book.</d> She pauses, closes the book gently and holds the camera's gaze. <Subject 1> (S1) continues softly, <d>[English] I think it's time you told me why.</d> Her lips close and she waits, still, as the push-in settles.
+
+overall_soundscape:
+A quiet library room tone with a faint ventilation hush fills the space. The soft rustle of a page and the muffled thud of the book closing are heard, with a distant chair creak somewhere behind her.
+
+non_diegetic_music:
+N/A

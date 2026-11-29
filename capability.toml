@@ -1,0 +1,9 @@
+# What the SDK's publisher needs to build and sign this capability:
+#   capability-build --spec capability.toml --manifest ... --wheelhouse ...
+# The wheelhouse carries the separate SDK, owner and kernel distributions;
+# the application archive contains none of their implementations.
+package = "foxlight_video_studio"
+# Name the package directory so isolated authors can resolve its parent.
+package_root = "src/foxlight_video_studio"
+entry = "foxlight_video_studio.child"
+validator = "foxlight_video_studio.packaging:validate_manifest"

@@ -1,0 +1,1175 @@
+{
+  "$defs": {
+    "AdapterOption": {
+      "additionalProperties": false,
+      "description": "One adapter a card offers, as the engine tier lists it.",
+      "properties": {
+        "audio_shift": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio Shift"
+        },
+        "modes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Modes",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 128,
+          "title": "Name",
+          "type": "string"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Steps"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength"
+        },
+        "video_shift": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Video Shift"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "AdapterOption",
+      "type": "object"
+    },
+    "CardEngine": {
+      "additionalProperties": false,
+      "description": "What the engine tier edits on one card, and what each change costs.\n\nThe Quality preset sets an adapter and a step count; the engine tier\nunfolds it so the steps, the canvas, the adapter and its strength can be\nchanged one at a time, each read as a change against the preset. The\npage draws that editor from these facts and moves the estimate as the\noperator types, without a plan call per keystroke: the cost terms are\nthe planner's own, so the figure the editor shows is the figure the plan\nwill show.",
+      "properties": {
+        "adapters": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdapterOption"
+          },
+          "maxItems": 16,
+          "title": "Adapters",
+          "type": "array"
+        },
+        "audio_conditioning": {
+          "default": false,
+          "title": "Audio Conditioning",
+          "type": "boolean"
+        },
+        "audio_shift": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio Shift"
+        },
+        "automatic_duration": {
+          "default": false,
+          "title": "Automatic Duration",
+          "type": "boolean"
+        },
+        "automatic_duration_modes": {
+          "default": [],
+          "items": {
+            "enum": [
+              "t2va",
+              "fl2va",
+              "ref2va"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Automatic Duration Modes",
+          "type": "array"
+        },
+        "canvas_multiple": {
+          "exclusiveMinimum": 0,
+          "maximum": 4096,
+          "title": "Canvas Multiple",
+          "type": "integer"
+        },
+        "control_strength_bounds": {
+          "default": [
+            0.0,
+            10.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Control Strength Bounds",
+          "type": "array"
+        },
+        "decoder_modes": {
+          "additionalProperties": {
+            "items": {
+              "enum": [
+                "t2va",
+                "fl2va",
+                "ref2va"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "convolutional",
+              "diffusion"
+            ]
+          },
+          "title": "Decoder Modes",
+          "type": "object"
+        },
+        "decoders": {
+          "default": [],
+          "items": {
+            "enum": [
+              "convolutional",
+              "diffusion"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Decoders",
+          "type": "array"
+        },
+        "default_control_strength": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Control Strength"
+        },
+        "default_control_window": {
+          "default": [
+            0.0,
+            1.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Default Control Window",
+          "type": "array"
+        },
+        "default_guide": {
+          "anyOf": [
+            {
+              "enum": [
+                "pose",
+                "depth",
+                "edges"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Guide"
+        },
+        "default_reference_fidelity": {
+          "anyOf": [
+            {
+              "enum": [
+                "match",
+                "max"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Reference Fidelity"
+        },
+        "default_sampler": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Sampler"
+        },
+        "default_scheduler": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Scheduler"
+        },
+        "default_seconds": {
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "title": "Default Seconds",
+          "type": "integer"
+        },
+        "default_steps": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Default Steps",
+          "type": "integer"
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Name"
+        },
+        "draft_short_edge": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Draft Short Edge",
+          "type": "integer"
+        },
+        "editing": {
+          "default": [],
+          "items": {
+            "enum": [
+              "retake",
+              "extend"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Editing",
+          "type": "array"
+        },
+        "family": {
+          "default": "minimax-h3",
+          "maxLength": 64,
+          "title": "Family",
+          "type": "string"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "maximum": 240,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "frame_grid_multiple": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1024,
+          "title": "Frame Grid Multiple",
+          "type": "integer"
+        },
+        "frame_grid_offset": {
+          "default": 0,
+          "maximum": 1024,
+          "minimum": 0,
+          "title": "Frame Grid Offset",
+          "type": "integer"
+        },
+        "generated_keyframes": {
+          "default": false,
+          "title": "Generated Keyframes",
+          "type": "boolean"
+        },
+        "guidance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guidance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "guides": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuideOption"
+          },
+          "maxItems": 3,
+          "title": "Guides",
+          "type": "array"
+        },
+        "inpainting": {
+          "default": false,
+          "title": "Inpainting",
+          "type": "boolean"
+        },
+        "license_name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Name"
+        },
+        "license_notice": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Notice"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "pattern": "^https?://",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The selected card's declared model-license page.",
+          "title": "License Url"
+        },
+        "max_pixels": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 268435456,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Pixels"
+        },
+        "max_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 3600,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Seconds"
+        },
+        "min_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 3600,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Seconds"
+        },
+        "min_short_edge": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 16384,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Short Edge"
+        },
+        "model": {
+          "maxLength": 256,
+          "title": "Model",
+          "type": "string"
+        },
+        "motion_tracks": {
+          "default": false,
+          "title": "Motion Tracks",
+          "type": "boolean"
+        },
+        "pipeline_defaults": {
+          "additionalProperties": {
+            "$ref": "#/$defs/WorkflowDefaults"
+          },
+          "maxProperties": 8,
+          "propertyNames": {
+            "enum": [
+              "distilled_two_stage",
+              "dev_two_stage",
+              "hq_two_stage",
+              "dfr",
+              "retake",
+              "extend",
+              "motion_tracks",
+              "inpaint"
+            ]
+          },
+          "title": "Pipeline Defaults",
+          "type": "object"
+        },
+        "pipeline_modes": {
+          "additionalProperties": {
+            "items": {
+              "enum": [
+                "t2va",
+                "fl2va",
+                "ref2va"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "distilled_two_stage",
+              "dev_two_stage",
+              "hq_two_stage",
+              "dfr",
+              "retake",
+              "extend",
+              "motion_tracks",
+              "inpaint"
+            ]
+          },
+          "title": "Pipeline Modes",
+          "type": "object"
+        },
+        "pipelines": {
+          "default": [],
+          "items": {
+            "enum": [
+              "distilled_two_stage",
+              "dev_two_stage",
+              "hq_two_stage",
+              "dfr",
+              "retake",
+              "extend",
+              "motion_tracks",
+              "inpaint"
+            ],
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Pipelines",
+          "type": "array"
+        },
+        "prompt_relay": {
+          "default": false,
+          "title": "Prompt Relay",
+          "type": "boolean"
+        },
+        "reference_fidelities": {
+          "default": [],
+          "items": {
+            "enum": [
+              "match",
+              "max"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Reference Fidelities",
+          "type": "array"
+        },
+        "sampler_passes": {
+          "default": [],
+          "items": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 64,
+          "title": "Sampler Passes",
+          "type": "array"
+        },
+        "samplers": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Samplers",
+          "type": "array"
+        },
+        "sampling_stage_steps": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "title": "Sampling Stage Steps",
+          "type": "array"
+        },
+        "schedulers": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Schedulers",
+          "type": "array"
+        },
+        "shift_bounds": {
+          "default": [
+            0.01,
+            100.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Shift Bounds",
+          "type": "array"
+        },
+        "speed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HostSpeed"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "temporal_upscaling": {
+          "default": false,
+          "description": "Selected DFR assets support the optional temporal x2 pass.",
+          "title": "Temporal Upscaling",
+          "type": "boolean"
+        },
+        "temporal_upscaling_modes": {
+          "default": [],
+          "description": "DFR modes whose exact temporal upscaler is available.",
+          "items": {
+            "enum": [
+              "t2va",
+              "fl2va",
+              "ref2va"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Temporal Upscaling Modes",
+          "type": "array"
+        },
+        "trained_short_edge": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Trained Short Edge",
+          "type": "integer"
+        },
+        "transformer_variant": {
+          "anyOf": [
+            {
+              "enum": [
+                "distilled",
+                "dev"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transformer Variant"
+        },
+        "union_control": {
+          "default": false,
+          "title": "Union Control",
+          "type": "boolean"
+        },
+        "union_guides": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuideOption"
+          },
+          "maxItems": 3,
+          "title": "Union Guides",
+          "type": "array"
+        },
+        "video_shift": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Video Shift"
+        }
+      },
+      "required": [
+        "model",
+        "default_steps",
+        "canvas_multiple",
+        "trained_short_edge",
+        "draft_short_edge",
+        "default_seconds",
+        "fps"
+      ],
+      "title": "CardEngine",
+      "type": "object"
+    },
+    "Guidance": {
+      "additionalProperties": false,
+      "description": "Guidance applied to the guided LTX base stage.",
+      "properties": {
+        "audio_cfg": {
+          "default": 7.0,
+          "description": "Audio classifier-free guidance scale.",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Audio Cfg",
+          "type": "number"
+        },
+        "modality_scale": {
+          "default": 1.0,
+          "description": "Cross-attention guidance between audio and video.",
+          "maximum": 10.0,
+          "minimum": 1.0,
+          "title": "Modality Scale",
+          "type": "number"
+        },
+        "stg_scale": {
+          "default": 0.0,
+          "description": "Spatiotemporal guidance scale on the trained block.",
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Stg Scale",
+          "type": "number"
+        },
+        "video_cfg": {
+          "default": 3.0,
+          "description": "Video classifier-free guidance scale.",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Video Cfg",
+          "type": "number"
+        }
+      },
+      "title": "Guidance",
+      "type": "object"
+    },
+    "GuideOption": {
+      "additionalProperties": false,
+      "description": "One guide a card derives from a control clip, and the modes it serves.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "pose",
+            "depth",
+            "edges"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "modes": {
+          "default": [],
+          "items": {
+            "enum": [
+              "t2va",
+              "fl2va",
+              "ref2va"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Modes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "GuideOption",
+      "type": "object"
+    },
+    "HostSpeed": {
+      "additionalProperties": false,
+      "description": "One host's learned speed on one card, from its own finished renders.\n\nA render costs ``start_seconds`` once, ``seconds_per_pass`` for every\nmodel evaluation, and ``tail_seconds`` outside the sampler. The seconds\nper pass are known at the canvases the host has rendered and interpolated\nbetween them in log-log space; beyond them they scale with the canvas\nvolume by ``grow_exponent`` upward and ``shrink_exponent`` downward.",
+      "properties": {
+        "grow_exponent": {
+          "exclusiveMinimum": 0,
+          "title": "Grow Exponent",
+          "type": "number"
+        },
+        "host": {
+          "maxLength": 128,
+          "title": "Host",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/SpeedPoint"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        },
+        "renders": {
+          "exclusiveMinimum": 0,
+          "title": "Renders",
+          "type": "integer"
+        },
+        "shrink_exponent": {
+          "exclusiveMinimum": 0,
+          "title": "Shrink Exponent",
+          "type": "number"
+        },
+        "start_seconds": {
+          "minimum": 0,
+          "title": "Start Seconds",
+          "type": "number"
+        },
+        "tail_seconds": {
+          "minimum": 0,
+          "title": "Tail Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "host",
+        "renders",
+        "points",
+        "start_seconds",
+        "tail_seconds",
+        "grow_exponent",
+        "shrink_exponent"
+      ],
+      "title": "HostSpeed",
+      "type": "object"
+    },
+    "LaneReport": {
+      "additionalProperties": false,
+      "description": "One fleet node that can serve video renders.",
+      "properties": {
+        "backends": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Backends",
+          "type": "array"
+        },
+        "node": {
+          "maxLength": 128,
+          "title": "Node",
+          "type": "string"
+        },
+        "placed_models": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Placed Models",
+          "type": "array"
+        }
+      },
+      "required": [
+        "node",
+        "backends"
+      ],
+      "title": "LaneReport",
+      "type": "object"
+    },
+    "QualityOption": {
+      "additionalProperties": false,
+      "description": "One named quality the studio offers, resolved from the default card.\n\nThe planner takes the fewest-step adapter when a request names none, and\nan explicit step count drops the adapter entirely, so a studio with no\nadapter control renders every take at the fastest setting and has no way\nto ask for the middle. These are the settings behind one control: each\nnames the adapter and step count it sets, and what it costs.",
+      "properties": {
+        "adapter": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adapter"
+        },
+        "estimated_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimated Seconds"
+        },
+        "model": {
+          "maxLength": 256,
+          "title": "Model",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "draft",
+            "standard",
+            "best"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 64,
+          "title": "Note",
+          "type": "string"
+        },
+        "steps": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 32,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "name",
+        "title",
+        "steps",
+        "note"
+      ],
+      "title": "QualityOption",
+      "type": "object"
+    },
+    "SpeedPoint": {
+      "additionalProperties": false,
+      "description": "Seconds per model evaluation at one canvas volume on one host.",
+      "properties": {
+        "renders": {
+          "exclusiveMinimum": 0,
+          "title": "Renders",
+          "type": "integer"
+        },
+        "seconds_per_pass": {
+          "exclusiveMinimum": 0,
+          "title": "Seconds Per Pass",
+          "type": "number"
+        },
+        "volume": {
+          "exclusiveMinimum": 0,
+          "title": "Volume",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "volume",
+        "seconds_per_pass",
+        "renders"
+      ],
+      "title": "SpeedPoint",
+      "type": "object"
+    },
+    "WorkflowDefaults": {
+      "additionalProperties": false,
+      "description": "Published sampling defaults for one workflow on the selected artifact.",
+      "properties": {
+        "base_steps": {
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Base Steps",
+          "type": "integer"
+        },
+        "guidance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guidance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sampler": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Sampler",
+          "type": "string"
+        },
+        "sampling_stage_steps": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "title": "Sampling Stage Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "base_steps",
+        "sampler",
+        "sampling_stage_steps"
+      ],
+      "title": "WorkflowDefaults",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fleet readiness for rendering, observed through the host Skulk API.",
+  "properties": {
+    "api_reachable": {
+      "title": "Api Reachable",
+      "type": "boolean"
+    },
+    "busy": {
+      "default": false,
+      "description": "The default model's host is rendering; a new render queues behind it rather than being refused.",
+      "title": "Busy",
+      "type": "boolean"
+    },
+    "clip_seconds": {
+      "anyOf": [
+        {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The default card's shortest and longest clip in seconds; a blank length renders the card's default_seconds.",
+      "title": "Clip Seconds"
+    },
+    "default_host": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Friendly name of the node holding the default card on a video engine, computed from the whole placement set; the lane's placed list is bounded and may not show it.",
+      "title": "Default Host"
+    },
+    "default_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Model"
+    },
+    "engines": {
+      "default": [],
+      "description": "Family-specific facts per video card: workflows, canvas rules, adapters, license and available engine controls.",
+      "items": {
+        "$ref": "#/$defs/CardEngine"
+      },
+      "maxItems": 8,
+      "title": "Engines",
+      "type": "array"
+    },
+    "lanes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LaneReport"
+      },
+      "maxItems": 16,
+      "title": "Lanes",
+      "type": "array"
+    },
+    "qualities": {
+      "default": [],
+      "description": "Named quality settings per placed card, cheapest first within each. A shot's card is the plan's, which a reference can change.",
+      "items": {
+        "$ref": "#/$defs/QualityOption"
+      },
+      "maxItems": 16,
+      "title": "Qualities",
+      "type": "array"
+    },
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    },
+    "reasons": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Reasons",
+      "type": "array"
+    },
+    "unreadable_models": {
+      "default": [],
+      "description": "Video cards the catalog lists that this release cannot read, so it offers them nowhere; a newer Studio may.",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Unreadable Models",
+      "type": "array"
+    },
+    "video_models": {
+      "default": [],
+      "description": "Video cards the catalog lists.",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Video Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "ready",
+    "api_reachable"
+  ],
+  "title": "ReadinessReport",
+  "type": "object"
+}

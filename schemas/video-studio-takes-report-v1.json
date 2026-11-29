@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The operator's marks as they stand, after any housekeeping call.\n\nEvery verb answers with the whole set rather than one take's state, so a\npage that has just loaded knows what was kept and what was deleted in an\nearlier session without asking again.",
+  "properties": {
+    "deleted": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 160,
+      "title": "Deleted",
+      "type": "array"
+    },
+    "kept": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 160,
+      "title": "Kept",
+      "type": "array"
+    },
+    "pruned": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 256,
+      "title": "Pruned",
+      "type": "array"
+    }
+  },
+  "title": "TakesReport",
+  "type": "object"
+}

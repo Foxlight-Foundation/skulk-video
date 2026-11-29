@@ -1,0 +1,15 @@
+MiniMax H3 is licensed under the MiniMax H3 Community License Agreement, Copyright © 2026 MiniMax. All Rights Reserved.
+
+The Skulk Video Studio capability displays "MiniMax H3" prominently and
+carries, unmodified, the two prompt-writing guides MiniMax publishes beside the
+model (VIDEO_PROMPT_WRITING_GUIDE_base_en.md and VIDEO_PROMPT_WRITING_GUIDE_ref_en.md
+from the MiniMaxAI/MiniMax-H3 Hub repository, revision 42ed227e) as the
+instruction for local prompt refinement. Powered by MiniMax H3.
+
+Typefaces: the Studio's web app sets type in Instrument Sans (Copyright 2022
+The Instrument Sans Project Authors) and JetBrains Mono (Copyright 2020 The
+JetBrains Mono Project Authors), both under the SIL Open Font License,
+Version 1.1. The font files are redistributed inside the signed release with
+their full copyright notices and license text in NOTICE-fonts.txt beside
+them (web/public/NOTICE-fonts.txt in this repository, served at
+/app/NOTICE-fonts.txt by the child).

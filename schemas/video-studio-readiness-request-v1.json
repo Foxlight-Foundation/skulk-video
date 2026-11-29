@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Observe the fleet, optionally including one selected card's controls.",
+  "properties": {
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Video model whose controls must appear in the bounded report; does not place or download it.",
+      "title": "Model"
+    }
+  },
+  "title": "ReadinessRequest",
+  "type": "object"
+}
