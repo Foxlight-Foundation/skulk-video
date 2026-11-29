@@ -1,0 +1,16 @@
+.venv/
+.venv-author/
+.runtime/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+releases/
+# The built web app is packed at release time by tools/pack_web.py.
+src/foxlight_video_studio/static/*
+!src/foxlight_video_studio/static/__init__.py
+web/node_modules/
+web/dist/
+web/storybook-static/
+.runtime

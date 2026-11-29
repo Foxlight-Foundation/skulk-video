@@ -1,0 +1,137 @@
+{
+  "$defs": {
+    "Reference": {
+      "additionalProperties": false,
+      "description": "One conditioning attachment, addressed by the asset it was stored as.",
+      "properties": {
+        "asset_sha256": {
+          "description": "SHA-256 of an asset in the studio's asset library.",
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Asset Sha256",
+          "type": "string"
+        },
+        "at_seconds": {
+          "anyOf": [
+            {
+              "maximum": 120,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Time into the clip a keyframe anchors; required for that role and absent for every other. The engine snaps it to the nearest frame.",
+          "title": "At Seconds"
+        },
+        "role": {
+          "enum": [
+            "first_frame",
+            "last_frame",
+            "keyframe",
+            "reference",
+            "control",
+            "mask",
+            "source",
+            "motion_tracks"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "asset_sha256"
+      ],
+      "title": "Reference",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An operator's intent to rewrite into the model's prompt structure.\n\nThe references are the same library assets a render attaches; their\nroles and kinds decide which guide applies and how each asset is\nlabelled in the rewritten prompt.",
+  "properties": {
+    "mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "t2va",
+            "fl2va",
+            "ref2va"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Generation mode; derived from references when omitted.",
+      "title": "Mode"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Chat model card to rewrite with; the configured or first ready one otherwise.",
+      "title": "Model"
+    },
+    "plan_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Digest of the plan the caller reviewed; a start whose resolved model, guide, or labels differ is refused instead of rewriting through something else.",
+      "title": "Plan Digest"
+    },
+    "prompt": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Reference"
+      },
+      "maxItems": 16,
+      "title": "References",
+      "type": "array"
+    },
+    "seconds": {
+      "anyOf": [
+        {
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Intended clip length; keyframe alignment marks need it.",
+      "title": "Seconds"
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "title": "RefineRequest",
+  "type": "object"
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One verb of the asset library.\n\n``list``; ``import`` a host file; ``take`` a finished take's clip into the\nlibrary, so it can guide another render; ``label``; ``remove``.",
+  "properties": {
+    "asset_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Asset Sha256"
+    },
+    "label": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Operator label; empty clears it.",
+      "title": "Label"
+    },
+    "op": {
+      "enum": [
+        "list",
+        "import",
+        "take",
+        "label",
+        "remove"
+      ],
+      "title": "Op",
+      "type": "string"
+    },
+    "operation_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The finished take whose clip to add to the library.",
+      "title": "Operation Id"
+    },
+    "path": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Absolute path of a media file on this host to import.",
+      "title": "Path"
+    }
+  },
+  "required": [
+    "op"
+  ],
+  "title": "AssetsCall",
+  "type": "object"
+}

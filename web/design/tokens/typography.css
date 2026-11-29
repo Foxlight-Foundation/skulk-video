@@ -1,0 +1,26 @@
+:root{
+  --font-sans:'Instrument Sans',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  /* sans scale */
+  --fs-caption:11.5px;
+  --fs-body-sm:12.5px;
+  --fs-body:13px;
+  --fs-body-lg:14px;
+  --fs-prompt:15px;      /* prompt surfaces: reading size, never display */
+  --fs-title:15px;
+  --fs-heading:20px;
+  --fs-display:29px;     /* page titles only */
+  /* mono scale */
+  --fm-micro:9.5px;      /* port labels */
+  --fm-label:10px;       /* section labels, letter-spacing .16em, uppercase */
+  --fm-meta:10.5px;
+  --fm-value:11px;
+  --fm-slate:13px;       /* slate values */
+  --fm-number:20px;      /* control numbers */
+  --lh-tight:1.2;
+  --lh-body:1.45;
+  --lh-prompt:1.6;
+  --ls-label:.16em;
+  --ls-tag:.12em;
+  --fw-regular:400;--fw-medium:500;--fw-semibold:600;--fw-bold:700;
+}

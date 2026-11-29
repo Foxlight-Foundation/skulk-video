@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "ReferenceLabel": {
+      "additionalProperties": false,
+      "description": "How one attached asset is named inside the rewritten prompt.",
+      "properties": {
+        "asset_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Asset Sha256",
+          "type": "string"
+        },
+        "at_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Time a timed keyframe anchors, in seconds.",
+          "title": "At Seconds"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "description": "The guide's label, such as Picture 1.",
+          "maxLength": 32,
+          "title": "Label",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "first_frame",
+            "last_frame",
+            "keyframe",
+            "reference",
+            "control",
+            "mask",
+            "source",
+            "motion_tracks"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_sha256",
+        "role",
+        "kind",
+        "label"
+      ],
+      "title": "ReferenceLabel",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The rewritten prompt and what produced it.",
+  "properties": {
+    "elapsed_seconds": {
+      "minimum": 0,
+      "title": "Elapsed Seconds",
+      "type": "number"
+    },
+    "guide": {
+      "description": "Which MiniMax guide the rewrite followed.",
+      "enum": [
+        "base",
+        "reference"
+      ],
+      "title": "Guide",
+      "type": "string"
+    },
+    "guide_sha256": {
+      "description": "Pinned digest of that guide's text.",
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Guide Sha256",
+      "type": "string"
+    },
+    "input_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input Tokens"
+    },
+    "labels": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReferenceLabel"
+      },
+      "maxItems": 16,
+      "title": "Labels",
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "t2va",
+        "fl2va",
+        "ref2va"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Chat model card that rewrote it.",
+      "maxLength": 256,
+      "title": "Model",
+      "type": "string"
+    },
+    "output_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Tokens"
+    },
+    "prompt": {
+      "description": "The rewritten prompt, cut when the whole result would not fit the operation journal's bound; the file at prompt_path holds it whole.",
+      "maxLength": 12000,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "prompt_path": {
+      "description": "File inside the studio root with the whole prompt.",
+      "maxLength": 512,
+      "title": "Prompt Path",
+      "type": "string"
+    },
+    "truncated": {
+      "default": false,
+      "description": "Whether prompt is cut; the file is not.",
+      "title": "Truncated",
+      "type": "boolean"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "prompt",
+    "prompt_path",
+    "guide",
+    "guide_sha256",
+    "model",
+    "mode",
+    "elapsed_seconds"
+  ],
+  "title": "RefineResult",
+  "type": "object"
+}

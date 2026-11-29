@@ -1,0 +1,14 @@
+{
+  "bundle_id": "foxlight.video-studio",
+  "sequence": 39730291711,
+  "owner": "0.9.0",
+  "sdk": "0.5.0",
+  "publisher": "foxlight",
+  "public_key": "9d0c4386a42974dc1390d0f1e72492e865fe790f76f025f09bcda218f09bc884",
+  "feed_url": "https://skulkapps.foxlight.ai/releases/foxlight.video-studio/39730291711/",
+  "release_sha256": {
+    "macos-arm64": "6f34dc322f31b9a8f9fa73c33f38ddc6cb97ea222caafb5db7cf25b8b2e4056b",
+    "linux-glibc-x86_64": "bd3601e79af1a066b75b2bd87836d08542f1a9be7bd008ac7bd0004578b53a34",
+    "linux-glibc-aarch64": "040fafbd7e2dc9f9a786f4782abd6384107d04abae4c926dc7166d1b8c5ce652"
+  }
+}

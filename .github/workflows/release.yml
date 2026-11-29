@@ -1,0 +1,318 @@
+# Build Video Studio releases for every platform and sign them into a feed.
+#
+# The web app is packed once here and shared by every platform build, so all
+# three signed bundles carry the same bytes. Public, hash-locked author tools
+# build each complete runtime and an independent rebuild. The isolated signer
+# installs no application or owner and verifies all inputs before signing.
+# Output is a workflow artifact; Store publication is a separate step.
+#
+# Pull requests and branch runs sign with a throwaway key and are marked
+# unsigned for distribution. A main run signs for distribution only once the
+# repository variable CAPABILITY_SIGNING_ENVIRONMENT names the protected
+# environment holding CAPABILITY_PUBLISHER_KEY, and the variable
+# CAPABILITY_PUBLISHER_PUBLIC_KEY holds that key's public half; until then it
+# is unsigned too.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      sequence: ${{ steps.plan.outputs.sequence }}
+      expires-at: ${{ steps.plan.outputs.expires-at }}
+      publisher: ${{ steps.plan.outputs.publisher }}
+    steps:
+      - id: plan
+        env:
+          RUN_ID: ${{ github.run_id }}
+          DISTRIBUTION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPABILITY_SIGNING_ENVIRONMENT != '' }}
+        run: |
+          echo "sequence=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "expires-at=$(( $(date +%s) + 365 * 86400 ))" >> "$GITHUB_OUTPUT"
+          if [ "$DISTRIBUTION" = true ]; then
+            echo 'publisher=foxlight' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publisher=qualification' >> "$GITHUB_OUTPUT"
+          fi
+  web:
+    name: Pack the web app once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # No uv cache: a cache restored here was written by other workflows,
+      # and this job's output reaches every platform's signed bundle.
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.12.23'
+          python-version: '3.13'
+          enable-cache: false
+      # No package lifecycle scripts: the build needs none, and they would run
+      # arbitrary dependency code in the job whose output every release packs.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: web
+      - name: Pack the app into the package and the spec
+        run: |
+          set -euo pipefail
+          uv run --no-project python tools/pack_web.py
+          packed=$(find src/foxlight_video_studio/static -type f ! -name __init__.py | wc -l)
+          if [ "$packed" -eq 0 ]; then
+            echo "::error::pack_web.py packed nothing"
+            exit 1
+          fi
+          echo "packed $packed files"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studio-web-pack
+          path: |
+            capability.toml
+            src/foxlight_video_studio/static/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed:
+    name: Installed transitions ${{ matrix.platform }}
+    needs: [plan, feed]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+          - runner: ubuntu-24.04
+            platform: linux-glibc-x86_64
+          - runner: ubuntu-24.04-arm
+            platform: linux-glibc-aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.12.23'
+          python-version: '3.13'
+          enable-cache: false
+      - id: core
+        run: echo "commit=$(jq -r .commit skulk-baseline.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Foxlight-Foundation/Skulk
+          ref: ${{ steps.core.outputs.commit }}
+          path: .runtime/core
+          persist-credentials: false
+      - name: Install full Core and the separate contributor environment
+        run: |
+          uv sync --frozen --project .runtime/core
+          uv sync --frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: studio-verified-feed
+          path: .runtime/feed
+      - name: Acquire the original issued runtime and prepare disposable trust
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          PUBLISHER: ${{ needs.plan.outputs.publisher }}
+        run: |
+          set -euo pipefail
+          umask 077
+          uv run --no-sync python integration/acquire_previous.py --platform "$PLATFORM" --output .runtime/previous > .runtime/previous-receipt.json
+          find .runtime/feed -type d -exec chmod 700 {} +
+          find .runtime/feed -type f -exec chmod 600 {} +
+          uv run --no-sync python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from skulk_capability_sdk.storage import atomic_private
+          from skulk_capability_tools.releases import PublisherTrust
+          baseline = json.loads(Path('integration/sdk1-baseline.json').read_text())
+          trust = PublisherTrust.model_validate_json(Path('.runtime/feed/public-trust.json').read_bytes())
+          assert set(trust.publishers) == {os.environ['PUBLISHER']}
+          publishers = dict(trust.publishers)
+          previous = publishers.get(baseline['publisher'])
+          # A production run uses the same Store key. Candidate runs use a
+          # separate qualification publisher; no historical record is re-signed.
+          assert previous is None or previous == baseline['public_key']
+          publishers[baseline['publisher']] = baseline['public_key']
+          value = trust.model_copy(update={'publishers': publishers})
+          # The downloaded feed is private; its checkout parent keeps ordinary
+          # permissions and must not receive an SDK protected-file write.
+          atomic_private(Path('.runtime/feed/qualification-trust.json'), value.model_dump_json().encode())
+          PY
+      - name: Qualify actual installed update, restart, rollback and recovery
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          SEQUENCE: ${{ needs.plan.outputs.sequence }}
+          PYTHONPATH: ${{ github.workspace }}/.runtime/core/src:${{ github.workspace }}/src:${{ github.workspace }}:${{ github.workspace }}/.runtime/core/.venv/lib/python3.13/site-packages
+        run: |
+          set -euo pipefail
+          args=(--previous "$PWD/.runtime/previous"
+            --candidate "$PWD/.runtime/feed/feed/foxlight.video-studio/$SEQUENCE/$PLATFORM"
+            --trust "$PWD/.runtime/feed/qualification-trust.json")
+          uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
+            --work "$RUNNER_TEMP/studio-history" --output .runtime/history.json
+          uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
+            --work "$RUNNER_TEMP/studio-uncertainty" --output .runtime/uncertainty.json --uncertain
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: studio-installed-${{ matrix.platform }}
+          path: |
+            .runtime/history.json
+            .runtime/uncertainty.json
+            .runtime/previous-receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: [plan, web]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+          - runner: ubuntu-24.04
+            platform: linux-glibc-x86_64
+          - runner: ubuntu-24.04-arm
+            platform: linux-glibc-aarch64
+    uses: ./.github/workflows/build-runtime.yml
+    with:
+      runner: ${{ matrix.runner }}
+      platform: ${{ matrix.platform }}
+      publisher: ${{ needs.plan.outputs.publisher }}
+      sequence: ${{ needs.plan.outputs.sequence }}
+      expires-at: ${{ needs.plan.outputs.expires-at }}
+
+  reference:
+    name: Independent rebuild
+    needs: [plan, web]
+    uses: ./.github/workflows/build-runtime.yml
+    with:
+      runner: macos-15
+      platform: macos-arm64
+      publisher: ${{ needs.plan.outputs.publisher }}
+      reference: true
+      sequence: ${{ needs.plan.outputs.sequence }}
+      expires-at: ${{ needs.plan.outputs.expires-at }}
+
+  feed:
+    name: Verify and sign the complete feed
+    needs: [plan, build, reference]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPABILITY_SIGNING_ENVIRONMENT || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Refuse reissuance of a distribution sequence
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPABILITY_SIGNING_ENVIRONMENT != '' && github.run_attempt != '1'
+        run: |
+          echo '::error::Start a new run; a distribution sequence cannot be reused.'
+          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.12.23'
+          python-version: '3.13'
+          enable-cache: false
+      - name: Install only the public locked signer packages
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/studio-feed"
+          mkdir -m 700 "$work"
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          uv venv --no-config --python 3.13 "$work/signer"
+          uv pip install --no-config --python "$work/signer/bin/python" \
+            --require-hashes --no-deps --only-binary=:all: -r authoring/requirements.txt
+          "$work/signer/bin/python" -I -c 'import importlib.util; assert all(importlib.util.find_spec(n) is None for n in ("foxlight_video_studio", "skulk", "skulk_capability_nodes", "skulk_capability_kernel"))'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: studio-runtime-*
+          path: ${{ runner.temp }}/studio-feed/built
+      - name: Verify and assemble with the public feed command
+        env:
+          REFERENCE: ${{ needs.reference.outputs.reference }}
+          SEQUENCE: ${{ needs.plan.outputs.sequence }}
+          PUBLISHER: ${{ needs.plan.outputs.publisher }}
+          EXPIRES_AT: ${{ needs.plan.outputs.expires-at }}
+          SIGNING_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPABILITY_SIGNING_ENVIRONMENT || '' }}
+          PUBLISHER_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPABILITY_SIGNING_ENVIRONMENT != '' && secrets.CAPABILITY_PUBLISHER_KEY || '' }}
+          EXPECTED_PUBLIC_KEY: ${{ vars.CAPABILITY_PUBLISHER_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          find "$WORK/built" -type d -exec chmod 700 {} +
+          find "$WORK/built" -type f -exec chmod 600 {} +
+          printf '%s' "$REFERENCE" > "$WORK/reference.json"
+          signer="$WORK/signer/bin/python"
+          derive='import os; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; print(Ed25519PrivateKey.from_private_bytes(bytes.fromhex(os.environ["SIGNING_KEY"])).public_key().public_bytes_raw().hex())'
+          if [ -n "$SIGNING_ENVIRONMENT" ]; then
+            [[ "$EXPECTED_PUBLIC_KEY" =~ ^[0-9a-fA-F]{64}$ ]]
+            [ -n "$PUBLISHER_KEY" ]
+            signing_key="$PUBLISHER_KEY" public="$EXPECTED_PUBLIC_KEY" mode=signed-for-distribution
+          else
+            signing_key=$(openssl rand -hex 32)
+            public=$(SIGNING_KEY="$signing_key" "$signer" -I -c "$derive")
+            mode=unsigned-for-distribution
+          fi
+          unset PUBLISHER_KEY
+          args=(--native-candidate --private-key-env SIGNING_KEY --public-key "$public"
+            --publisher "$PUBLISHER" --feed-url https://skulkapps.foxlight.ai/releases/
+            --catalog-revision "$SEQUENCE" --catalog-expires-at "$(( $(date +%s) + 30 * 86400 ))"
+            --sequence "$SEQUENCE" --release-expires-at "$EXPIRES_AT"
+            --bundle-id foxlight.video-studio --state-schema video-studio-v1
+            --permission 'Render video on the fleet through the host API'
+            --permission 'Keep clips, prompts, and reference assets on this host'
+            --lock "$GITHUB_WORKSPACE/uv.lock" --reference "$WORK/reference.json"
+            --output "$WORK/feed" --trust-output "$WORK/public-trust.json")
+          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64; do
+            args+=(--platform "$platform")
+          done
+          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64; do
+            args+=("$WORK/built/studio-runtime-$platform/release")
+          done
+          cd "$WORK"
+          SIGNING_KEY="$signing_key" "$signer" -I -m skulk_capability_tools.assemble_feed "${args[@]}" > feed.json
+          unset signing_key
+          printf '%s\n' "$mode" > distribution-status.txt
+          cat feed.json
+          echo "### $mode" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studio-verified-feed
+          path: |
+            ${{ runner.temp }}/studio-feed/feed/
+            ${{ runner.temp }}/studio-feed/public-trust.json
+            ${{ runner.temp }}/studio-feed/feed.json
+            ${{ runner.temp }}/studio-feed/distribution-status.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,5 @@
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static close shot frames an old watchmaker's workbench at dusk, the lens focused on an open brass pocket-watch movement lying on a green felt mat. Its tiny gears, red jewel bearings and engraved bridges catch the warm light of a single desk lamp, while a pair of steel tweezers, a brass loupe and a folded chamois cloth rest softly out of focus behind it. Dust motes drift slowly through the lamp's beam. The focus pulls at slow speed from the watch movement to the loupe behind it: the gears soften into warm round bokeh as the loupe's scratched glass and knurled rim sharpen. The balance wheel keeps oscillating steadily throughout, and a thin curl of steam rises from a porcelain cup of tea at the right edge of the frame. Nothing else in the room moves.
+
+overall_soundscape: A steady mechanical ticking from the open movement sits close to the microphone over a low, even room tone. Faint rain patters against a window out of frame, and the desk lamp gives a barely audible electrical hum.
+
+non_diegetic_music: N/A

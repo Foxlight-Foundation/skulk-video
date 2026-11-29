@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "foxlight-video-studio"
+version = "0.2.0"
+description = "Skulk Video Studio capability node (MiniMax H3 and LTX-2.5)"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = [
+    "skulk-capability-sdk==1.0.1",
+    "pydantic>=2.12,<3",
+    "httpx>=0.28.1,<1",
+]
+
+[project.urls]
+Homepage = "https://apps.foxlight.ai/capabilities/foxlight.video-studio/"
+Repository = "https://github.com/Foxlight-Foundation/skulk-video"
+Documentation = "https://github.com/Foxlight-Foundation/skulk-video/blob/main/docs/capability-walkthrough.md"
+Issues = "https://github.com/Foxlight-Foundation/skulk-video/issues"
+
+[tool.uv.sources]
+# Published immutable assets; the lock records their exact hashes.
+# Core and the owner are absent from the application's runtime dependencies.
+skulk-capability-sdk = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.1/skulk_capability_sdk-1.0.1-py3-none-any.whl" }
+skulk-capability-tools = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.1/skulk_capability_tools-0.2.0-py3-none-any.whl" }
+skulk-capability-nodes = { url = "https://skulkapps.foxlight.ai/releases/foxlight.sdk-reference/45512577737/macos-arm64/skulk_capability_nodes-0.18.1-py3-none-any.whl" }
+skulk-capability-kernel = [
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-manylinux_2_34_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-manylinux_2_34_aarch64.whl", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/foxlight_video_studio"]
+
+[dependency-groups]
+author = ["skulk-capability-tools==0.2.0"]
+runtime = [
+    "skulk-capability-nodes==0.18.1",
+    "skulk-capability-kernel==0.7.0; (sys_platform == 'darwin' and platform_machine == 'arm64') or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
+]
+dev = [
+    # Full repository tests exercise host interoperability. A public author
+    # selects --no-dev --group author to build without either host package.
+    {include-group = "author"},
+    {include-group = "runtime"},
+    "pytest>=8",
+    "pytest-asyncio>=1",
+    "ruff==0.14.11",
+    "basedpyright==1.39.10",
+    "types-jsonschema",
+    # Pinned Skulk integration imports; never included in private runtime wheels.
+    "fastapi==0.136.3",
+    "loguru==0.7.3",
+    "aiofiles==25.1.0",
+    "aiohttp==3.13.3",
+    "tomlkit==0.14.0",
+    "huggingface-hub==1.8.0",
+    "tuf==6.0.0",
+    "rustworkx==0.17.1",
+    "pyyaml==6.0.3",
+    "anyio==4.16.0",
+    "psutil>=7.2.2",
+    "types-psutil>=7.2.2.20260827",
+    # The pinned Core imports its preservation registry during model validation.
+    # Match that public pure-Python source without adding it to the capability.
+    "foxlight-model-preservation @ git+https://github.com/Foxlight-Foundation/foxlight-model-preservation.git@e2982df0612ba9cb263000cf3eb480b3b2e4f814",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+include = ["src", "tests", "tools", "integration"]
+extraPaths = [".runtime/skulk/src"]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]

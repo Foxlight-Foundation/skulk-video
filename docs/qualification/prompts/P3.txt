@@ -1,0 +1,5 @@
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium close-up frames a woman in her early forties with short grey-streaked dark hair and a navy wool cardigan, seated by a tall window in a quiet library reading room, soft overcast daylight falling across the left side of her face. The camera pushes in with small amplitude at slow speed toward her face as she looks up from an open book. The woman with a low, warm voice and a measured speaking pace (S1) says: <d>[English] I found your letter tucked inside this book.</d> She pauses, closes the book gently and holds the camera's gaze. The woman (S1) continues softly: <d>[English] I think it's time you told me why.</d> Her lips close and she waits, still, as the push-in settles.
+
+overall_soundscape: A quiet library room tone with a faint ventilation hush fills the space. The soft rustle of a page and the muffled thud of the book closing are heard, with a distant chair creak somewhere behind her.
+
+non_diegetic_music: N/A

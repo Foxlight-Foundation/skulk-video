@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "AssetRecord": {
+      "additionalProperties": false,
+      "description": "One library asset, addressed by its content digest.",
+      "properties": {
+        "added_at": {
+          "description": "Unix time the asset entered the library.",
+          "minimum": 0,
+          "title": "Added At",
+          "type": "integer"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A clip's frame rate, from its container's frame durations.",
+          "title": "Fps"
+        },
+        "frame_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A clip's frame count, from its container.",
+          "title": "Frame Count"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Image or clip height as shown, pixels.",
+          "title": "Height"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "media_type": {
+          "maxLength": 64,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A clip's length in seconds.",
+          "title": "Seconds"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Image or clip width as shown, pixels.",
+          "title": "Width"
+        }
+      },
+      "required": [
+        "sha256",
+        "kind",
+        "media_type",
+        "size_bytes",
+        "added_at"
+      ],
+      "title": "AssetRecord",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The library after a verb: its assets, newest first, bounded.",
+  "properties": {
+    "assets": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AssetRecord"
+      },
+      "maxItems": 200,
+      "title": "Assets",
+      "type": "array"
+    },
+    "count": {
+      "description": "Assets in the library, listed or not.",
+      "minimum": 0,
+      "title": "Count",
+      "type": "integer"
+    },
+    "imported": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Digest of the asset an import produced.",
+      "title": "Imported"
+    },
+    "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "count"
+  ],
+  "title": "AssetsReport",
+  "type": "object"
+}

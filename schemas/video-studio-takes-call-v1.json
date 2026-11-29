@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Housekeeping on one finished take.\n\nThe render journal prunes itself past its keep count, so a take an\noperator values can be evicted while one they do not want lingers.\n`keep` protects a take from that pruning, `forget` releases it again,\nand `delete` removes the clip, its thumbnail and its row now.",
+  "properties": {
+    "op": {
+      "enum": [
+        "list",
+        "keep",
+        "forget",
+        "delete"
+      ],
+      "title": "Op",
+      "type": "string"
+    },
+    "operation_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Operation Id"
+    }
+  },
+  "required": [
+    "op"
+  ],
+  "title": "TakesCall",
+  "type": "object"
+}

@@ -1,0 +1,9 @@
+{
+  "repository": "Foxlight-Foundation/Skulk",
+  "branch": "dev",
+  "commit": "0873655451d66ed54a76153b3df5ffa0d55cf30b",
+  "version": "2.0.3",
+  "qualified_version": "2.0.1",
+  "extension_requires": ">=2.0.3,<3",
+  "private_patch": null
+}

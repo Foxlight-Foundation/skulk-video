@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Ordinary configuration of the studio node; no secrets live here.",
+  "properties": {
+    "comfy_url": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Link to the render host's ComfyUI page for the comfy surface, when the operator has one; the engine binds loopback on the render host, so the link opens only from a browser there or through the operator's own tunnel. Unset leaves the surface not ready.",
+      "title": "Comfy Url"
+    },
+    "default_model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Video model card the studio renders on when a request names none; unset selects a ready supported video card, else the first available card.",
+      "title": "Default Model"
+    },
+    "keep_renders": {
+      "default": 32,
+      "description": "Finished clips kept on this host; older ones are removed.",
+      "maximum": 1024,
+      "minimum": 1,
+      "title": "Keep Renders",
+      "type": "integer"
+    },
+    "page_reach": {
+      "default": "fabric",
+      "description": "Where the Studio page can be opened from. `fabric` serves it to the host's tailnet: on the Tailscale address Skulk gives the host, and on 127.0.0.1, for callers on the tailnet or the host only. On a host Skulk gives no such address, it serves every interface and links the host's tailnet address, else its LAN address, as Skulk reports them. `loopback` serves it on 127.0.0.1 for a browser on the host only; any other value is a host name or IPv4 address to serve on every interface and link as given.",
+      "maxLength": 253,
+      "minLength": 1,
+      "title": "Page Reach",
+      "type": "string"
+    },
+    "refine_model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Chat model card that rewrites prompts; unset means the first text-generation card the fleet holds ready.",
+      "title": "Refine Model"
+    },
+    "refine_timeout_seconds": {
+      "default": 600,
+      "description": "Wall-clock bound for one prompt refinement.",
+      "maximum": 3600,
+      "minimum": 30,
+      "title": "Refine Timeout Seconds",
+      "type": "integer"
+    },
+    "render_timeout_seconds": {
+      "default": 86400,
+      "description": "Wall-clock bound for one render before the studio cancels it. The default is the longest the release allows.",
+      "maximum": 86400,
+      "minimum": 60,
+      "title": "Render Timeout Seconds",
+      "type": "integer"
+    },
+    "skulk_api_url": {
+      "default": "http://127.0.0.1:52415",
+      "description": "Base URL of the Skulk API this studio drives, scheme and host only. The default is the node the capability is installed beside.",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Skulk Api Url",
+      "type": "string"
+    }
+  },
+  "title": "StudioSettings",
+  "type": "object"
+}

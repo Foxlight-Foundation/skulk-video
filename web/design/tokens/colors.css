@@ -1,0 +1,58 @@
+:root{
+  /* Night — base */
+  --void:#070a14;          /* page */
+  --ridge-1:#0d1226;       /* card */
+  --ridge-2:#131a33;       /* raised: inputs, popovers */
+  --ridge-3:#16203f;       /* selected segment, model tile */
+  --ridge-4:#2b3a63;       /* deep accent surface */
+  --starlight:#93aedf;     /* secondary accent: media, info, success */
+  --starlight-deep:#4d7cc4;
+  --foxlight:#f2a03d;      /* THE live colour: running, primary action, prompt wires */
+  --foxlight-hot:#f7b04f;
+  --foxlight-deep:#a8560c;
+  --ember:#e08a1e;
+  --on-foxlight:#1b1200;
+  --danger:#e5655f;
+  --snow:#e8edf7;
+  /* text */
+  --text-1:#e8edf7;
+  --text-2:#c9d3e8;
+  --text-3:#8a9ab8;
+  --text-4:#6c7ea3;
+  --text-5:#4c5a7a;
+  /* lines (starlight alpha) */
+  --line-hair:rgba(147,174,223,.10);
+  --line-card:rgba(147,174,223,.14);
+  --line-control:rgba(147,174,223,.18);
+  --line-strong:rgba(147,174,223,.30);
+  --line-live:rgba(242,160,61,.35);
+  --line-danger:rgba(229,101,95,.40);
+  /* fills */
+  --fill-hover:rgba(147,174,223,.08);
+  --fill-press:rgba(147,174,223,.14);
+  --fill-live:rgba(242,160,61,.08);
+  --fill-live-strong:rgba(242,160,61,.14);
+  --fill-danger:rgba(229,101,95,.10);
+  /* semantic */
+  --surface-page:var(--void);
+  --surface-card:var(--ridge-1);
+  --surface-raised:var(--ridge-2);
+  --surface-selected:var(--ridge-3);
+  --text-body:var(--text-2);
+  --text-heading:var(--text-1);
+  --text-label:var(--text-4);
+  --text-muted:var(--text-3);
+  --status-running:var(--foxlight);
+  --status-succeeded:var(--starlight);
+  --status-queued:var(--text-3);
+  --status-failed:var(--danger);
+  --status-idle:var(--text-5);
+  /* node port types */
+  --port-media:var(--starlight);
+  --port-prompt:var(--foxlight);
+  --port-control:var(--text-3);
+  --foxlight-gradient:linear-gradient(180deg,#f7b04f,#e08a1e);
+  --progress-gradient:linear-gradient(90deg,#a8560c,#f2a03d);
+  --page-glow:radial-gradient(110% 50% at 80% -10%,rgba(43,58,99,.5) 0%,rgba(7,10,20,0) 60%);
+  --mark:radial-gradient(circle at 35% 30%,#ffd79a,#f2a03d 45%,#a8560c);
+}
