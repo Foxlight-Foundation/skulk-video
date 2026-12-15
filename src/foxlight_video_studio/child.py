@@ -29,8 +29,8 @@ page is not an example of multi-user authentication.
 import argparse
 import asyncio
 import json
-import resource
 import secrets
+import sys
 import threading
 import time
 from contextlib import suppress
@@ -51,6 +51,7 @@ from skulk_capability_sdk.contracts import (
     canonical,
     manifest_digest,
 )
+from skulk_capability_sdk.ipc import open_local_connection
 from skulk_capability_sdk.operations import (
     OperationCall,
     OperationJournal,
@@ -934,7 +935,7 @@ async def run(startup: Startup, root: Path) -> None:
     closes the channel on normal shutdown or a fault.
     """
     studio = Studio(startup, root)
-    reader, writer = await asyncio.open_unix_connection(startup.socket)
+    reader, writer = await open_local_connection(startup.socket)
     try:
         await write_message(
             writer,
@@ -977,7 +978,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config-fd", type=int, required=True)
     args = parser.parse_args()
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if sys.platform != "win32":
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     startup = read_startup(args.config_fd)
     asyncio.run(run(startup, Path.cwd() / DATA_DIRECTORY))
 

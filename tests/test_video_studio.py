@@ -1718,7 +1718,10 @@ async def test_a_read_only_renders_directory_fails_collection_after_a_bound(
     tmp_path: Path,
 ) -> None:
     import os
+    import sys
 
+    if sys.platform == "win32":
+        pytest.skip("POSIX directory mode check")
     if os.geteuid() == 0:
         pytest.skip("root ignores directory permissions")
     fake = FakeSkulk()
@@ -2138,7 +2141,10 @@ async def test_assets_are_uploaded_from_the_verified_handle_and_bounded(
 
 async def test_an_unreadable_asset_is_a_definite_refusal(tmp_path: Path) -> None:
     import os
+    import sys
 
+    if sys.platform == "win32":
+        pytest.skip("POSIX directory mode check")
     if os.geteuid() == 0:
         pytest.skip("root ignores file permissions")
     fake = FakeSkulk()
@@ -2848,10 +2854,13 @@ async def test_a_linked_final_render_path_is_refused(tmp_path: Path) -> None:
 
 def test_a_fifo_asset_entry_is_rejected_without_blocking(tmp_path: Path) -> None:
     import os
+    import sys
     import time
 
     from foxlight_video_studio.render import read_asset
 
+    if sys.platform == "win32":
+        pytest.skip("POSIX FIFO check")
     digest = "e" * 64
     os.mkfifo(tmp_path / f"{digest}.png")
     began = time.monotonic()

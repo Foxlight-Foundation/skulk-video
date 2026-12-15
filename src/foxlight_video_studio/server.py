@@ -54,7 +54,6 @@ import re
 import secrets
 import socket
 import socketserver
-import stat
 import threading
 from collections.abc import Callable, Coroutine
 from pathlib import Path
@@ -63,6 +62,7 @@ from typing import Any, Final, final
 from pydantic import JsonValue, ValidationError
 from skulk_capability_sdk.contracts import Contract
 
+from ._files import open_regular_read
 from .assets import AssetLibrary, AssetRefused
 from .contracts import MODEL_DISPLAY_NAME, TITLE
 from .guides import NOTICE
@@ -427,15 +427,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def _send_file(self, path: Path, content_type: str) -> None:
         """Whole or one-range file body from an entry opened without links."""
         try:
-            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            descriptor, info = open_regular_read(path, check_owner=True)
         except OSError:
             self._refuse(404, "not found")
             return
         try:
-            info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
-                self._refuse(404, "not found")
-                return
             try:
                 span = split_range(self.headers.get("Range"), info.st_size)
             except Refused:

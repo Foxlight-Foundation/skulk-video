@@ -47,8 +47,8 @@ static files and the `capability.toml` data-file table; keep those build outputs
 out of source commits. The public-author CI job runs this same path and checks
 that Core, owner and kernel are absent from its environment.
 
-Studio 0.2.0 selects published SDK1.0.1, author tools0.2.0, kernel0.7.0 and the
-separately installed owner0.18.1. Its signed three-platform package is published
+Studio 0.2.0 selects published SDK 1.0.4, author tools 0.2.5, kernel 0.7.2 and the
+separately installed owner 0.18.3. Its signed four-platform package is published
 in [Apps](https://apps.foxlight.ai/capabilities/foxlight.video-studio/). It requires
 Skulk `>=2.0.3,<3`; the coordinated host release remains separate. See
 [source provenance](source-provenance.md) for the source and release identities.
@@ -62,10 +62,11 @@ exact Skulk commit used for compatibility checks. A source export of that
 commit is needed by one unit test and by the integration/type checks; it is
 not a running Skulk node and does not prepare your fleet. The current SDK1
 release selects accepted Skulk `dev` commit
-`0873655451d66ed54a76153b3df5ffa0d55cf30b` (2.0.3, networking bindings0.2.13).
-That host refresh changes no Studio descriptors, schemas, state version or
-SDK/owner/kernel dependency pins. The three-platform installed qualification
-passed on this exact input for the issued package; previous receipts keep their
+`04513728f1e180dcb5a5a0c273ff90d6d7093a34` (2.0.3, networking bindings 0.2.13).
+That host refresh changes no Studio descriptors, schemas or state version, and
+adds four-platform runtime support (`macos-arm64`, `linux-glibc-x86_64`,
+`linux-glibc-aarch64` and `windows-x86_64`). The four-platform installed
+qualification passed on this exact input for the issued package; previous receipts keep their
 recorded source and package scope. This does not qualify a later Core revision.
 
 Dependency changes require frozen source and protocol integration checks.

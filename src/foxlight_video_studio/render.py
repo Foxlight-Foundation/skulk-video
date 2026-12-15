@@ -34,7 +34,6 @@ import json
 import logging
 import os
 import re
-import stat
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -44,6 +43,7 @@ from pydantic import JsonValue, ValidationError
 from skulk_capability_sdk.operations import OperationState, SubmissionRefused
 from skulk_capability_sdk.storage import secure_directory
 
+from ._files import open_regular_read
 from .clips import clip_facts
 from .contracts import STEERING_ROLES, RenderRequest, RenderResult, Timing
 from .media import IMAGE_EXTENSIONS, KINDS, asset_dimensions, asset_kinds
@@ -943,11 +943,8 @@ def read_asset(directory: Path, sha256: str, allowance: int) -> tuple[str, str, 
     # Nonblocking so an entry that is a FIFO or a device returns at once and
     # is rejected by the type check below instead of parking the worker
     # thread on an open that a cancellation cannot interrupt.
-    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    descriptor, info = open_regular_read(path, check_owner=True)
     try:
-        info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
-            raise OSError("asset entry is not this user's regular file")
         if info.st_size > allowance:
             raise AssetTooLarge("the referenced assets exceed the request bound")
         digest = hashlib.sha256()

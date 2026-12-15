@@ -30,12 +30,15 @@ jobs:
   build:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
     outputs:
       reference: ${{ steps.reference.outputs.reference }}
     defaults:
       run:
         shell: bash
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
@@ -54,10 +57,13 @@ jobs:
           work="$RUNNER_TEMP/studio-runtime"
           mkdir -m 700 "$work"
           echo "WORK=$work" >> "$GITHUB_ENV"
-          uv venv --no-config --python 3.13 "$work/author"
-          uv pip install --no-config --python "$work/author/bin/python" \
+          uv venv --managed-python --no-config --python 3.13 "$work/author"
+          author_py="$work/author/bin/python"
+          [ -f "$work/author/Scripts/python.exe" ] && author_py="$work/author/Scripts/python.exe"
+          echo "AUTHOR_PY=$author_py" >> "$GITHUB_ENV"
+          uv pip install --no-config --python "$author_py" \
             --require-hashes --no-deps --only-binary=:all: -r authoring/requirements.txt
-          "$work/author/bin/python" -I -c 'import importlib.util; assert all(importlib.util.find_spec(n) is None for n in ("skulk", "skulk_capability_nodes", "skulk_capability_kernel"))'
+          "$author_py" -I -X utf8 -c 'import importlib.util; assert all(importlib.util.find_spec(n) is None for n in ("skulk", "skulk_capability_nodes", "skulk_capability_kernel"))'
       - name: Fetch the exact public Core baseline
         run: |
           set -euo pipefail
@@ -77,11 +83,11 @@ jobs:
           PUBLISHER: ${{ inputs.publisher }}
         run: |
           set -euo pipefail
-          actual=$("$WORK/author/bin/python" -I -c 'from skulk_capability_tools.runtime_release import current_platform; print(current_platform())')
+          actual=$("$AUTHOR_PY" -I -X utf8 -c 'from skulk_capability_tools.runtime_release import current_platform; print(current_platform())')
           [ "$actual" = "$EXPECTED_PLATFORM" ]
-          "$WORK/author/bin/python" -I -m skulk_capability_tools.wheelhouse \
+          "$AUTHOR_PY" -I -X utf8 -m skulk_capability_tools.wheelhouse \
             --lock uv.lock --spec capability.toml --native-candidate --output "$WORK/wheelhouse" > "$WORK/wheelhouse.json"
-          "$WORK/author/bin/python" -I - "$WORK" "$PUBLISHER" <<'PY'
+          "$AUTHOR_PY" -I -X utf8 - "$WORK" "$PUBLISHER" <<'PY'
           import sys, time
           from pathlib import Path
           from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -90,37 +96,39 @@ jobs:
           work, publisher = Path(sys.argv[1]), sys.argv[2]
           assert publisher in {"foxlight", "qualification"}
           key = Ed25519PrivateKey.generate()
-          atomic_private(work / "job.key", key.private_bytes_raw())
+          atomic_private(work / "private/job.key", key.private_bytes_raw())
           trust = PublisherTrust(revision=1, expires_at=int(time.time()) + 86400,
               publishers={publisher: key.public_key().public_bytes_raw().hex()})
-          atomic_private(work / "public-trust.json", trust.model_dump_json().encode())
+          atomic_private(work / "private/public-trust.json", trust.model_dump_json().encode())
           PY
-          "$WORK/author/bin/python" -I -m skulk_capability_tools.cli sign \
-            --spec capability.toml --manifest manifest.json --private-key "$WORK/job.key" \
+          "$AUTHOR_PY" -I -X utf8 -m skulk_capability_tools.cli sign \
+            --spec capability.toml --manifest manifest.json --private-key "$WORK/private/job.key" \
             --publisher "$PUBLISHER" --sequence "$SEQUENCE" --expires-at "$EXPIRES_AT" \
             --state-schema video-studio-v1 \
             --permission 'Render video on the fleet through the host API' \
             --permission 'Keep clips, prompts, and reference assets on this host' \
             --wheelhouse "$WORK/wheelhouse" --skulk-source "$WORK/core/src" \
             --output "$WORK/release" > "$WORK/build.json"
-          rm "$WORK/job.key"
+          rm "$WORK/private/job.key"
           rm -f "$WORK/release/.verify.pyz"
       - name: Install the separate full Core verifier
         if: ${{ !inputs.reference }}
-        run: uv sync --frozen --project "$WORK/core"
+        run: uv sync --frozen --managed-python --project "$WORK/core"
       - name: Verify with Core's own reader
         if: ${{ !inputs.reference }}
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           set -euo pipefail
-          "$WORK/core/.venv/bin/python" -I - "$WORK" "$GITHUB_WORKSPACE/skulk-baseline.json" <<'PY'
+          core_py="$WORK/core/.venv/bin/python"
+          [ -f "$WORK/core/.venv/Scripts/python.exe" ] && core_py="$WORK/core/.venv/Scripts/python.exe"
+          "$core_py" -I -X utf8 - "$WORK" "$GITHUB_WORKSPACE/skulk-baseline.json" <<'PY'
           import json, sys, time
           from pathlib import Path
           work, baseline = Path(sys.argv[1]), Path(sys.argv[2])
           sys.path.insert(0, str(work / "core/src"))
           from skulk.extensions.runtime_artifacts import RuntimeTrust, measure_host, verified_artifacts, verify_runtime
-          trust = RuntimeTrust.model_validate_json((work / "public-trust.json").read_bytes())
+          trust = RuntimeTrust.model_validate_json((work / "private/public-trust.json").read_bytes())
           host = measure_host()
           assert host.skulk_version == json.loads(baseline.read_text())["version"]
           runtime = verify_runtime((work / "release/release.json").read_bytes(), trust, host, now=int(time.time()))
@@ -136,7 +144,7 @@ jobs:
         if: inputs.reference
         name: Retain independent rebuild digests as job output
         run: |
-          "$WORK/author/bin/python" -I - "$WORK/release" "$GITHUB_WORKSPACE/uv.lock" >> "$GITHUB_OUTPUT" <<'PY'
+          "$AUTHOR_PY" -I -X utf8 - "$WORK/release" "$GITHUB_WORKSPACE/uv.lock" >> "$GITHUB_OUTPUT" <<'PY'
           import sys
           from pathlib import Path
           from skulk_capability_tools.assemble_feed import release_reference
@@ -146,13 +154,13 @@ jobs:
           PY
       - name: Delete disposable private material
         if: always()
-        run: rm -f "$WORK/job.key"
+        run: rm -f "$WORK/private/job.key"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: studio-runtime-${{ inputs.reference && 'reference' || inputs.platform }}
           path: |
             ${{ runner.temp }}/studio-runtime/release/
-            ${{ runner.temp }}/studio-runtime/public-trust.json
+            ${{ runner.temp }}/studio-runtime/private/public-trust.json
             ${{ runner.temp }}/studio-runtime/build.json
             ${{ runner.temp }}/studio-runtime/wheelhouse.json
           if-no-files-found: error

@@ -1,7 +1,7 @@
 # Build Video Studio releases for every platform and sign them into a feed.
 #
 # The web app is packed once here and shared by every platform build, so all
-# three signed bundles carry the same bytes. Public, hash-locked author tools
+# four signed bundles carry the same bytes. Public, hash-locked author tools
 # build each complete runtime and an independent rebuild. The isolated signer
 # installs no application or owner and verifies all inputs before signing.
 # Output is a workflow artifact; Store publication is a separate step.
@@ -103,12 +103,17 @@ jobs:
             platform: linux-glibc-x86_64
           - runner: ubuntu-24.04-arm
             platform: linux-glibc-aarch64
+          - runner: windows-2025
+            platform: windows-x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
     defaults:
       run:
         shell: bash
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
@@ -127,8 +132,8 @@ jobs:
           persist-credentials: false
       - name: Install full Core and the separate contributor environment
         run: |
-          uv sync --frozen --project .runtime/core
-          uv sync --frozen
+          uv sync --frozen --managed-python --project .runtime/core
+          uv sync --frozen --managed-python
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: studio-verified-feed
@@ -140,11 +145,18 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          uv run --no-sync python integration/acquire_previous.py --platform "$PLATFORM" --output .runtime/previous > .runtime/previous-receipt.json
-          find .runtime/feed -type d -exec chmod 700 {} +
-          find .runtime/feed -type f -exec chmod 600 {} +
-          uv run --no-sync python - <<'PY'
-          import json, os
+          if [ "$PLATFORM" = "windows-x86_64" ]; then
+            printf '{"platform":"windows-x86_64","previous":null,"reason":"initial-windows-release"}\n' > .runtime/previous-receipt.json
+            trust_out="$RUNNER_TEMP/studio-trust/qualification-trust.json"
+          else
+            uv run --no-sync python integration/acquire_previous.py --platform "$PLATFORM" --output .runtime/previous > .runtime/previous-receipt.json
+            find .runtime/feed -type d -exec chmod 700 {} +
+            find .runtime/feed -type f -exec chmod 600 {} +
+            trust_out=".runtime/feed/qualification-trust.json"
+          fi
+          echo "TRUST_OUT=$trust_out" >> "$GITHUB_ENV"
+          uv run --no-sync python - "$trust_out" <<'PY'
+          import json, os, sys
           from pathlib import Path
           from skulk_capability_sdk.storage import atomic_private
           from skulk_capability_tools.releases import PublisherTrust
@@ -158,24 +170,43 @@ jobs:
           assert previous is None or previous == baseline['public_key']
           publishers[baseline['publisher']] = baseline['public_key']
           value = trust.model_copy(update={'publishers': publishers})
-          # The downloaded feed is private; its checkout parent keeps ordinary
-          # permissions and must not receive an SDK protected-file write.
-          atomic_private(Path('.runtime/feed/qualification-trust.json'), value.model_dump_json().encode())
+          out = Path(sys.argv[1])
+          raw_trust = value.model_dump_json().encode()
+          if sys.platform == 'win32':
+              out.parent.mkdir(parents=True, exist_ok=True)
+              out.write_bytes(raw_trust)
+          else:
+              # The downloaded feed is private; its checkout parent keeps ordinary
+              # permissions and must not receive an SDK protected-file write.
+              atomic_private(out, raw_trust)
           PY
       - name: Qualify actual installed update, restart, rollback and recovery
         env:
           PLATFORM: ${{ matrix.platform }}
           SEQUENCE: ${{ needs.plan.outputs.sequence }}
-          PYTHONPATH: ${{ github.workspace }}/.runtime/core/src:${{ github.workspace }}/src:${{ github.workspace }}:${{ github.workspace }}/.runtime/core/.venv/lib/python3.13/site-packages
         run: |
           set -euo pipefail
-          args=(--previous "$PWD/.runtime/previous"
-            --candidate "$PWD/.runtime/feed/feed/foxlight.video-studio/$SEQUENCE/$PLATFORM"
-            --trust "$PWD/.runtime/feed/qualification-trust.json")
-          uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
-            --work "$RUNNER_TEMP/studio-history" --output .runtime/history.json
-          uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
-            --work "$RUNNER_TEMP/studio-uncertainty" --output .runtime/uncertainty.json --uncertain
+          if [ "$PLATFORM" = "windows-x86_64" ]; then
+            py_path=$(.venv/Scripts/python.exe -c 'import os; from pathlib import Path; w=Path.cwd(); print(os.pathsep.join(str(w/p) for p in (".runtime/core/src","src",".",".runtime/core/.venv/Lib/site-packages")))')
+            export PYTHONPATH="$py_path"
+            args=(--candidate "$PWD/.runtime/feed/feed/foxlight.video-studio/$SEQUENCE/$PLATFORM"
+              --trust "$TRUST_OUT")
+            .venv/Scripts/python.exe .runtime/core/scripts/run_as_ordinary_windows_user.py python -X utf8 -B integration/sdk1_qualification.py "${args[@]}" \
+              --work "$RUNNER_TEMP/studio-history" --output "$RUNNER_TEMP/studio-out/history.json"
+            .venv/Scripts/python.exe .runtime/core/scripts/run_as_ordinary_windows_user.py python -X utf8 -B integration/sdk1_qualification.py "${args[@]}" \
+              --work "$RUNNER_TEMP/studio-uncertainty" --output "$RUNNER_TEMP/studio-out/uncertainty.json" --uncertain
+            cp "$RUNNER_TEMP/studio-out/history.json" .runtime/history.json
+            cp "$RUNNER_TEMP/studio-out/uncertainty.json" .runtime/uncertainty.json
+          else
+            export PYTHONPATH="$GITHUB_WORKSPACE/.runtime/core/src:$GITHUB_WORKSPACE/src:$GITHUB_WORKSPACE:$GITHUB_WORKSPACE/.runtime/core/.venv/lib/python3.13/site-packages"
+            args=(--previous "$PWD/.runtime/previous"
+              --candidate "$PWD/.runtime/feed/feed/foxlight.video-studio/$SEQUENCE/$PLATFORM"
+              --trust "$TRUST_OUT")
+            uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
+              --work "$RUNNER_TEMP/studio-history" --output .runtime/history.json
+            uv run --no-sync python -B integration/sdk1_qualification.py "${args[@]}" \
+              --work "$RUNNER_TEMP/studio-uncertainty" --output .runtime/uncertainty.json --uncertain
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -201,6 +232,8 @@ jobs:
             platform: linux-glibc-x86_64
           - runner: ubuntu-24.04-arm
             platform: linux-glibc-aarch64
+          - runner: windows-2025
+            platform: windows-x86_64
     uses: ./.github/workflows/build-runtime.yml
     with:
       runner: ${{ matrix.runner }}
@@ -294,10 +327,10 @@ jobs:
             --permission 'Keep clips, prompts, and reference assets on this host'
             --lock "$GITHUB_WORKSPACE/uv.lock" --reference "$WORK/reference.json"
             --output "$WORK/feed" --trust-output "$WORK/public-trust.json")
-          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64; do
+          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64 windows-x86_64; do
             args+=(--platform "$platform")
           done
-          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64; do
+          for platform in macos-arm64 linux-glibc-x86_64 linux-glibc-aarch64 windows-x86_64; do
             args+=("$WORK/built/studio-runtime-$platform/release")
           done
           cd "$WORK"

@@ -27,6 +27,7 @@ from skulk.extensions import CapabilityCall, LoadedExtensions, descriptor_revisi
 from skulk.extensions.managed import ManagedConnection, ManagedOwner
 from skulk.extensions.runtime_artifacts import measure_host
 from skulk.extensions.runtime_install import RuntimeInstaller
+from skulk.extensions.runtime_integrity import owned_generation, runtime_interpreter
 from skulk.extensions.runtime_selection import RuntimeSelector
 from skulk.extensions.runtime_service import RuntimeService
 from skulk_capability_nodes.configuration import Settings, schema_digest
@@ -62,12 +63,24 @@ def text(value: object) -> str:
 class Inputs:
     """Explicit immutable artifacts and a fresh, disposable host state root."""
 
-    previous: Path
+    previous: Path | None
     candidate: Path
     trust: Path
     work: Path
     output: Path
     uncertain: bool
+
+
+def _private_release_source(root: Path, label: str, source: Path) -> Path:
+    """Ensure Windows artifact checkouts carry owner-only DACLs before staging."""
+    if sys.platform != "win32":
+        return source
+    private_source = root / f"private-{label}"
+    secure_directory(private_source)
+    for item in sorted(source.iterdir()):
+        if item.is_file():
+            atomic_private(private_source / item.name, item.read_bytes())
+    return private_source
 
 
 class Session:
@@ -127,10 +140,21 @@ async def session(root: Path) -> AsyncGenerator[Session]:
     stopped = asyncio.Event()
     serving = asyncio.create_task(RuntimeService(root).serve(stopped))
     try:
-        async with asyncio.timeout(45):
-            while len(active.registry.capability_descriptors) != 6:
-                assert not serving.done(), "owner stopped before discovery"
-                await asyncio.sleep(0.1)
+        try:
+            async with asyncio.timeout(45):
+                while len(active.registry.capability_descriptors) != 6:
+                    assert not serving.done(), "owner stopped before discovery"
+                    await asyncio.sleep(0.1)
+        except TimeoutError:
+            status_path = root / "service-status.json"
+            svc = status_path.read_text() if status_path.is_file() else "missing"
+            try:
+                desc = json.dumps(await request(root, DescribeExtendedRequest()))
+            except Exception as err:
+                desc = repr(err)
+            raise AssertionError(
+                f"discovery timed out: service={svc} describe={desc}"
+            ) from None
         yield active
     finally:
         stopped.set()
@@ -161,7 +185,7 @@ journal=OperationJournal(root/node/'video-studio/operations.sqlite3',manifest.op
 journal.reserve('uncertain-old-sdk',input_digest(scope,payload),payload,scope)
 journal.update('uncertain-old-sdk',scope=scope,state='running',submission='uncertain')
 """
-    python = root / "generations" / digest / "runtime/bin/python"
+    python = runtime_interpreter(owned_generation(root, digest) / "runtime")
     process = await asyncio.create_subprocess_exec(
         str(python),
         "-I",
@@ -242,11 +266,18 @@ async def qualify(inputs: Inputs) -> None:
     if root.exists():
         raise ValueError("qualification requires a fresh state root")
     secure_directory(root)
+    root = root.resolve()
     os.environ["SKULK_HOME"] = str(root / "isolated-core-home")
     atomic_private(root / "publisher-trust.json", inputs.trust.read_bytes())
     versions: dict[str, str] = {}
     releases: dict[str, SignedRuntimeRelease] = {}
-    for label, source in (("issued", inputs.previous), ("candidate", inputs.candidate)):
+    sources: dict[str, Path] = {}
+    stages: list[tuple[str, Path]] = [("candidate", inputs.candidate)]
+    if inputs.previous is not None:
+        stages.insert(0, ("issued", inputs.previous))
+    for label, raw_source in stages:
+        source = _private_release_source(root, label, raw_source)
+        sources[label] = source
         raw = (source / "release.json").read_bytes()
         releases[label] = SignedRuntimeRelease.model_validate_json(raw)
         assert releases[label].runtime.protocol == 2
@@ -255,7 +286,8 @@ async def qualify(inputs: Inputs) -> None:
         assert (await RuntimeInstaller(root).stage(raw, source)).state == "staged"
         versions[label] = releases[label].runtime.digest
     highest = releases["candidate"].runtime.release.sequence
-    assert highest > releases["issued"].runtime.release.sequence
+    if "issued" in releases:
+        assert highest > releases["issued"].runtime.release.sequence
     node = "bundle-" + hashlib.sha256(b"foxlight.video-studio").hexdigest()[:24]
     child = root / node
     secure_directory(child)
@@ -294,13 +326,23 @@ async def qualify(inputs: Inputs) -> None:
         asset = root / "first.png"
         asset.write_bytes(PNG)
         if inputs.uncertain:
-            await seed_uncertainty(root, inputs.previous, versions["issued"], node)
+            seed_label = "issued" if "issued" in versions else "candidate"
+            await seed_uncertainty(
+                root, sources[seed_label], versions[seed_label], node
+            )
         phases: tuple[tuple[str, Literal["issued", "candidate"] | None], ...] = (
-            ("issued", "issued"),
-            ("updated", "candidate"),
-            ("restarted", None),
-            ("rolled-back", "issued"),
-            ("restored", "candidate"),
+            (
+                ("issued", "issued"),
+                ("updated", "candidate"),
+                ("restarted", None),
+                ("rolled-back", "issued"),
+                ("restored", "candidate"),
+            )
+            if inputs.previous is not None
+            else (
+                ("installed", "candidate"),
+                ("restarted", None),
+            )
         )
         for label, version in phases:
             if label == "rolled-back":
@@ -348,7 +390,7 @@ async def qualify(inputs: Inputs) -> None:
                         Path(text(record(status["result"])["video_path"])).read_bytes()
                         == CLIP
                     )
-                if label in ("issued", "updated") and not inputs.uncertain:
+                if label in ("issued", "updated", "installed") and not inputs.uncertain:
                     status = await render(active, 5 + len(renders))
                     identifier = text(status["operation_id"])
                     renders.append(identifier)
@@ -402,6 +444,7 @@ async def qualify(inputs: Inputs) -> None:
         assert selector.disable(expected_revision=revision).state == "complete"
     finally:
         await backend.cleanup()
+    inputs.output.parent.mkdir(parents=True, exist_ok=True)
     inputs.output.write_text(
         json.dumps(
             {
@@ -412,7 +455,7 @@ async def qualify(inputs: Inputs) -> None:
                 "host_build_sha256": host.skulk_build_sha256,
                 "compiled_host_bindings": True,
                 "normal_core_install_selection_service": True,
-                "explicit_rollback_required": True,
+                "explicit_rollback_required": inputs.previous is not None,
                 "highest_sequence_retained": True,
                 "uncertain": inputs.uncertain,
                 "phases": checks,
@@ -426,14 +469,15 @@ async def qualify(inputs: Inputs) -> None:
 def main() -> None:
     """Require exact artifact directories and an unused disposable state root."""
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("previous", "candidate", "trust", "work", "output"):
+    parser.add_argument("--previous", type=Path, default=None)
+    for name in ("candidate", "trust", "work", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--uncertain", action="store_true")
     args = parser.parse_args()
     asyncio.run(
         qualify(
             Inputs(
-                previous=cast(Path, args.previous),
+                previous=cast(Path | None, args.previous),
                 candidate=cast(Path, args.candidate),
                 trust=cast(Path, args.trust),
                 work=cast(Path, args.work),

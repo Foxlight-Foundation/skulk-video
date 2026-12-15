@@ -41,6 +41,7 @@ from pydantic import (
     model_validator,
 )
 
+from ._files import create_private_exclusive
 from .workflows import Guidance, Pipeline, known_pipeline
 
 _log: Final = logging.getLogger(__name__)
@@ -716,9 +717,7 @@ def _create_private(path: Path) -> BinaryIO:
         path.unlink(missing_ok=True)  # removes a stale part or a planted link itself
     except IsADirectoryError as error:
         raise ApiError("partial download path is a directory") from error
-    descriptor = os.open(
-        path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600
-    )
+    descriptor = create_private_exclusive(path)
     return os.fdopen(descriptor, "wb")
 
 

@@ -283,8 +283,8 @@ npm run build-storybook
 > `uv sync --frozen --no-dev --group author` installs the locked public author
 > environment without Core, owner or kernel packages. Full contributor tests
 > also install the separately distributed host runtime. No private repository
-> token is needed. Studio 0.2.0 selects published SDK1.0.1/tools0.2.0 and the
-> separately installed owner0.18.1/kernel0.7.0. Studio publication and the matching
+> token is needed. Studio 0.2.0 selects published SDK 1.0.4/tools 0.2.5 and the
+> separately installed owner 0.18.3/kernel 0.7.2. Studio publication and the matching
 > Skulk host release remain separate. See
 > [the dependency boundary](docs/development.md#sdk-access-and-reproducibility).
 
@@ -318,8 +318,8 @@ and fleet over HTTP like another client. Integration tests import the host
 packages because they test installation and supervision.
 
 This **Studio 0.2.0 SDK1 release** requires **Skulk `>=2.0.3,<3`**.
-Its authoring SDK is **1.0.1 / protocol 4**, with public build tools **0.2.0**
-and separately installed owner **0.18.1**. The six governed descriptors and
+Its authoring SDK is **1.0.4 / protocol 4**, with public build tools **0.2.5**
+and separately installed owner **0.18.3**. The six governed descriptors and
 runtime-two packaging remain unchanged by adopting SDK1.
 Exact dependencies are in [pyproject.toml](pyproject.toml) and `uv.lock`;
 [skulk-baseline.json](skulk-baseline.json) pins the accepted Skulk `dev` commit
