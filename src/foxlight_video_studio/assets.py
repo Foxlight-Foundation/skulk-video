@@ -40,6 +40,12 @@ from uuid import uuid4
 from pydantic import ValidationError
 from skulk_capability_sdk.storage import atomic_private, secure_directory
 
+from ._files import (
+    NotRegularOwnedFileError,
+    create_private_exclusive,
+    is_owned_regular_stat,
+    open_regular_read,
+)
 from .clips import ClipFacts, clip_facts
 from .contracts import (
     MAX_LISTED_ASSETS,
@@ -128,14 +134,10 @@ def sniff(header: bytes) -> str | None:
 
 def _open_regular(path: Path) -> int:
     """Open an entry without following a link; it must be this user's regular file."""
-    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
-        info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
-            raise AssetRefused("the file is not this user's regular file")
-    except BaseException:
-        os.close(descriptor)
-        raise
+        descriptor, _ = open_regular_read(path, check_owner=True)
+    except NotRegularOwnedFileError as error:
+        raise AssetRefused("the file is not this user's regular file") from error
     return descriptor
 
 
@@ -189,7 +191,7 @@ class AssetLibrary:
                     info = entry.stat(follow_symlinks=False)
                 except OSError:
                     continue
-                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                if not is_owned_regular_stat(Path(entry.path), info):
                     continue
                 found.append(
                     (match.group(1), match.group(2), info.st_size, int(info.st_mtime))
@@ -199,12 +201,11 @@ class AssetLibrary:
     def _read_labels(self) -> dict[str, str]:
         path = self.directory / LABELS_FILE
         try:
-            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            descriptor, info = open_regular_read(path, check_owner=False)
         except OSError:
             return {}
         try:
-            info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_LABELS_BYTES:
+            if info.st_size > MAX_LABELS_BYTES:
                 return {}
             raw = os.read(descriptor, MAX_LABELS_BYTES)
         finally:
@@ -383,11 +384,7 @@ class AssetLibrary:
         entry (as opposed to finding the bytes already held).
         """
         temporary = self.directory / f".import-{uuid4().hex}"
-        target_descriptor = os.open(
-            temporary,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-            0o600,
-        )
+        target_descriptor = create_private_exclusive(temporary)
         try:
             digest = hashlib.sha256()
             copied = 0
@@ -446,10 +443,7 @@ class AssetLibrary:
                 except FileNotFoundError:
                     existing = None
                 if existing is not None:
-                    if (
-                        not stat.S_ISREG(existing.st_mode)
-                        or existing.st_uid != os.getuid()
-                    ):
+                    if not is_owned_regular_stat(final_path, existing):
                         # Something under the content name that is not this
                         # user's file is never taken as the asset, nor replaced.
                         raise AssetRefused(
@@ -473,7 +467,7 @@ class AssetLibrary:
                         raise AssetRefused("the library holds as many bytes as it can")
                 if cancelled():
                     raise ImportCancelled("the import was cancelled")
-                os.rename(temporary, final_path)
+                os.replace(temporary, final_path)
             return sha256, True
         except BaseException:
             temporary.unlink(missing_ok=True)

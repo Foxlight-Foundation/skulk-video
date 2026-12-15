@@ -43,6 +43,7 @@ from skulk.extensions import (
 )
 from skulk.extensions.managed import ManagedConnection, ManagedOwner
 from skulk.extensions.runtime_install import RuntimeInstaller
+from skulk.extensions.runtime_integrity import runtime_interpreter
 from skulk.extensions.runtime_selection import RuntimeSelector
 from skulk.extensions.runtime_service import RuntimeService
 from skulk.shared.types.common import NodeId
@@ -365,7 +366,7 @@ async def _publish_and_install(
         update={"executable": str(generation / "artifacts/bundle.pyz")}
     )
     probe = await asyncio.create_subprocess_exec(
-        str(generation / "runtime/bin/python"),
+        str(runtime_interpreter(generation / "runtime")),
         "-I",
         "-B",
         "-c",

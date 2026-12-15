@@ -14,12 +14,12 @@ unknown, never a refusal: Core remains the final check.
 
 import math
 import os
-import stat
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from ._files import open_regular_read
 from .clips import ClipFacts
 from .contracts import STEERING_ROLES, AssetKind, RenderRequest
 from .motion_data import MAX_MOTION_BYTES, parse_motion_data
@@ -80,14 +80,13 @@ def gather_media(
 def motion_frame_count(directory: Path, sha256: str) -> int | None:
     """The frame count a library motion-path file covers, or None."""
     try:
-        descriptor = os.open(
-            directory / f"{sha256}.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        descriptor, info = open_regular_read(
+            directory / f"{sha256}.json", check_owner=False
         )
     except OSError:
         return None
     try:
-        info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_MOTION_BYTES:
+        if info.st_size > MAX_MOTION_BYTES:
             return None
         return parse_motion_data(os.read(descriptor, MAX_MOTION_BYTES)).frame_count
     except (OSError, ValueError):

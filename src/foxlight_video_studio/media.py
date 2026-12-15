@@ -21,10 +21,10 @@ should be replaced when another capability has different media needs.
 """
 
 import os
-import stat
 from pathlib import Path
 from typing import Final
 
+from ._files import open_regular_read
 from .contracts import AssetKind
 
 HEADER_BYTES: Final = 256 * 1024
@@ -108,15 +108,10 @@ def asset_dimensions(directory: Path, sha256: str) -> tuple[int, int] | None:
     if name is None or name.rsplit(".", 1)[-1] not in IMAGE_EXTENSIONS:
         return None
     try:
-        descriptor = os.open(
-            directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-        )
+        descriptor, _ = open_regular_read(directory / name, check_owner=True)
     except OSError:
         return None
     try:
-        info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
-            return None
         data = os.read(descriptor, HEADER_BYTES)
     except OSError:
         return None

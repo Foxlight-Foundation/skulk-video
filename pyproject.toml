@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 dependencies = [
-    "skulk-capability-sdk==1.0.1",
+    "skulk-capability-sdk==1.0.4",
     "pydantic>=2.12,<3",
     "httpx>=0.28.1,<1",
 ]
@@ -24,23 +24,24 @@ Issues = "https://github.com/Foxlight-Foundation/skulk-video/issues"
 [tool.uv.sources]
 # Published immutable assets; the lock records their exact hashes.
 # Core and the owner are absent from the application's runtime dependencies.
-skulk-capability-sdk = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.1/skulk_capability_sdk-1.0.1-py3-none-any.whl" }
-skulk-capability-tools = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.1/skulk_capability_tools-0.2.0-py3-none-any.whl" }
-skulk-capability-nodes = { url = "https://skulkapps.foxlight.ai/releases/foxlight.sdk-reference/45512577737/macos-arm64/skulk_capability_nodes-0.18.1-py3-none-any.whl" }
+skulk-capability-sdk = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.4/skulk_capability_sdk-1.0.4-py3-none-any.whl" }
+skulk-capability-tools = { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/v1.0.4/skulk_capability_tools-0.2.5-py3-none-any.whl" }
+skulk-capability-nodes = { url = "https://skulkapps.foxlight.ai/releases/foxlight.sdk-reference/47579509572/macos-arm64/skulk_capability_nodes-0.18.3-py3-none-any.whl" }
 skulk-capability-kernel = [
-    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
-    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-manylinux_2_34_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
-    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.0/skulk_capability_kernel-0.7.0-cp313-abi3-manylinux_2_34_aarch64.whl", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.2/skulk_capability_kernel-0.7.2-cp313-abi3-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.2/skulk_capability_kernel-0.7.2-cp313-abi3-manylinux_2_34_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.2/skulk_capability_kernel-0.7.2-cp313-abi3-manylinux_2_34_aarch64.whl", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" },
+    { url = "https://github.com/Foxlight-Foundation/skulk-capability-sdk/releases/download/native-v0.7.2/skulk_capability_kernel-0.7.2-cp313-abi3-win_amd64.whl", marker = "sys_platform == 'win32' and platform_machine == 'AMD64'" },
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/foxlight_video_studio"]
 
 [dependency-groups]
-author = ["skulk-capability-tools==0.2.0"]
+author = ["skulk-capability-tools==0.2.5"]
 runtime = [
-    "skulk-capability-nodes==0.18.1",
-    "skulk-capability-kernel==0.7.0; (sys_platform == 'darwin' and platform_machine == 'arm64') or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
+    "skulk-capability-nodes==0.18.3",
+    "skulk-capability-kernel==0.7.2; (sys_platform == 'darwin' and platform_machine == 'arm64') or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')",
 ]
 dev = [
     # Full repository tests exercise host interoperability. A public author

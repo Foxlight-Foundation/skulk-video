@@ -16,12 +16,13 @@ with no facts can still be attached, and Core remains the final check.
 """
 
 import os
-import stat
 import struct
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+
+from ._files import open_regular_read, pread_bytes
 
 MAX_INDEX_BYTES: Final = 32 * 1024 * 1024
 """The largest movie index read; a long camera clip's stays far inside it."""
@@ -158,16 +159,13 @@ def facts_from_index(movie: bytes) -> ClipFacts | None:
 def clip_facts(path: Path) -> ClipFacts | None:
     """The facts of the MP4 at `path`, or None when they cannot be read."""
     try:
-        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        descriptor, info = open_regular_read(path, check_owner=True)
     except OSError:
         return None
     try:
-        info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
-            return None
         position = 0
         for _ in range(MAX_TOP_BOXES):
-            header = os.pread(descriptor, 16, position)
+            header = pread_bytes(descriptor, 16, position)
             if len(header) < 8:
                 return None
             size, kind = struct.unpack_from(">I4s", header)
@@ -183,7 +181,7 @@ def clip_facts(path: Path) -> ClipFacts | None:
                 length = size - skip
                 if length > MAX_INDEX_BYTES:
                     return None
-                movie = os.pread(descriptor, length, position + skip)
+                movie = pread_bytes(descriptor, length, position + skip)
                 return facts_from_index(movie) if len(movie) == length else None
             position += size
         return None

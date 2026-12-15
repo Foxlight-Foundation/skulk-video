@@ -42,6 +42,24 @@ Linux x86_64 and Linux aarch64 using the pinned real Core and compiled bindings.
 The exercise used synthetic model HTTP responses and media; it did not repeat
 GPU rendering or qualify Windows capability hosting.
 
+## SDK 1.0.4 and Windows x86_64
+
+The current Store release of Studio 0.2.0 is built from a later private source
+revision, carried here as one reviewed patch:
+
+- Source revision: `48d9377c143930ccd1669c7228f9465b752fc0c3`
+  (tree `b4159905dae0419defd7f40c060e657aacd82ad7`).
+- SDK 1.0.4, author tools 0.2.5, owner 0.18.3 and native kernel 0.7.2, on
+  macOS arm64, Linux x86_64, Linux aarch64 and Windows x86_64.
+- Core compatibility baseline: `04513728f1e180dcb5a5a0c273ff90d6d7093a34`.
+- Release/build sequence: `47606108972`.
+
+The patch adds portable private-file handling for Windows
+(`src/foxlight_video_studio/_files.py`), the pins above and the Windows build
+and release jobs. Private CI runner routing is not carried over. Skulk 2.5.0
+release qualification installed this package from the Store and ran it on
+Windows x86_64, Linux and macOS.
+
 These historical source and run identities are provenance records, not public
 Git refs in this repository. Obtain the installed package through Apps and the
 Store's current verified catalog, rather than constructing an artifact URL from
